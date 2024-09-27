@@ -11,7 +11,7 @@ on:
       - docker/images/airflow/**
       - .github/workflows/airflow-deploy.yml
 jobs:
-  push_to_registries:
+  airflow_image_deploy:
     name: Push Docker image to multiple registries
     runs-on: ubuntu-latest
     permissions:
