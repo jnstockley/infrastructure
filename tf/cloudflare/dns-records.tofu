@@ -55,6 +55,15 @@ resource "cloudflare_dns_record" "simplelogin-txt" {
   proxied = false
 }
 
+resource "cloudflare_dns_record" "openai-txt" {
+  zone_id = var.cloudflare_zone_id
+  content = "openai-domain-verification=dv-GoxM6U1FwRB18zIqnG7ojyvA"
+  name    = "@"
+  ttl     = 1
+  type    = "TXT"
+  proxied = false
+}
+
 resource "cloudflare_dns_record" "simplelogin-dmarc" {
   zone_id = var.cloudflare_zone_id
   content = "v=DMARC1; p=quarantine; adkim=r; aspf=r"
