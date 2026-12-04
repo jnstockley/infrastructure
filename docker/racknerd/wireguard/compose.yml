@@ -2,7 +2,7 @@
 name: wireguard
 services:
   wireguard:
-    image: linuxserver/wireguard:1.0.20260223@sha256:10db56ad834f94541307d5dfdbe87370e26d155bb341a5bf65789f970f24ab5c
+    image: linuxserver/wireguard:1.0.20260223@sha256:46c207bbe7dfaec357eba677f9a636df0f0619a692323a88ba077f803328235c
     container_name: wireguard
     volumes:
       - ./config:/config
