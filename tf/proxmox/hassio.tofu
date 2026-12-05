@@ -44,6 +44,14 @@ resource "proxmox_vm_qemu" "hassio" {
     model    = "virtio"
   }
 
+  usbs {
+    usb0 {
+      device {
+        device_id = "10c4:ea60" # SONOFF Dongle Lite MG21
+      }
+    }
+  }
+
   startup_shutdown {
     order            = 3
     shutdown_timeout = 0
