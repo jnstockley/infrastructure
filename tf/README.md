@@ -20,6 +20,7 @@ single root configuration. Use the version pinned in
 | [Cloudflare](cloudflare/README.md) | DNS, dynamic address lookups, tunnels, and Zero Trust |
 | [Databasus](databasus/README.md) | Documentation only; no OpenTofu configuration in this checkout |
 | [Forgejo](forgejo/README.md) | User accounts and mirrored repositories |
+| [GitHub](github/) | Repository webhooks for code scanning alerts |
 | [Infisical](infisical/README.md) | Secret-manager projects, environments, identities, and OIDC grants |
 | [Proxmox](proxmox/README.md) | Debian, Windows, and Home Assistant virtual machines |
 | [Tailscale](tailscale/README.md) | Tailnet access policy and Arcane device tags |
@@ -104,6 +105,15 @@ checks formatting, retrieves each environment's secrets from Infisical,
 initializes, validates, and plans. It applies saved plans on pushes to
 `main`; PR jobs plan without applying. Provider jobs serialize by root,
 but do not order themselves by remote-state dependencies.
+
+Before the first GitHub job, provision the `github` environment and OIDC
+access through the Infisical root. In the `open-tofu` project's `github`
+environment, set `TF_ADDRESS`, `TF_USERNAME`, `TF_PASSWORD`,
+`GITHUB_WEBHOOK_SECRET`, and `GITHUB_PAT`. Use a fine-grained GitHub PAT
+with **Webhooks: Read and write** for every managed repository. If any
+managed repository uses GitHub Pages, grant **Pages: Read** so the provider
+can look up its site settings. The job passes the PAT to GitHub CLI as
+`GH_TOKEN`, and the provider reads it through `gh auth token`.
 
 Current coverage exceptions:
 
