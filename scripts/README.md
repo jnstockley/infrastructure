@@ -12,7 +12,7 @@ arguments. Read each script before using an operational command.
 | --- | --- | --- |
 | [lint.sh](lint.sh) | `yamllint`, Node/`npx`, `shellcheck`, `shfmt`, `uvx`, and `tofu` on PATH | Checks YAML, Compose, shell, Python, and OpenTofu formatting |
 | [diffs.sh](diffs.sh) | Base branch, merged branch, folder pattern; Git history, network, `GITHUB_OUTPUT` | Fetches Git refs, finds a merge, selects matching Compose paths, writes CSV output |
-| [diffs-no-merge.sh](diffs-no-merge.sh) | Base branch, head branch, folder pattern; Git refs, network, `GITHUB_OUTPUT` | Compares branch tips and emits matching Compose paths as CSV |
+| [diffs-no-merge.sh](diffs-no-merge.sh) | Base ref, head ref, folder pattern; local Git history, `GITHUB_OUTPUT` | Compares the merge base to the head and emits matching Compose paths as CSV |
 | [security.sh](security.sh) | Docker daemon and registry/network access | Pulls KICS and scans this checkout with explicit excluded query IDs; writes reports here |
 | [ssh.sh](ssh.sh) | `-u` user, `-k` key contents, `-h` host, `-c` commands; SSH and Expect | Creates temporary key/config/command files and executes remote commands |
 | [system-update.sh](system-update.sh) | Root/sudo on Debian/Ubuntu with `apt-get` | Updates package metadata, upgrades packages/distribution dependencies, autoremoves, and cleans |
@@ -49,10 +49,9 @@ an extended regular expression; the compatibility workflow passes
 is defined by the script's regex and should be verified when changing it.
 They only select `compose.yml`, not arbitrary changed config or scripts.
 
-`diffs.sh` depends on merge commits and commit message matching.
-`diffs-no-merge.sh` compares branch tips rather than a merge-base diff.
-Deleted paths can be returned too; selection is not a guarantee that a
-file still exists or can be deployed.
+`diffs.sh` depends on merge commits and commit message matching and can
+return deleted paths. `diffs-no-merge.sh` uses the pull request's base
+and head commits and excludes deleted paths from compatibility checks.
 
 ## Related helpers outside this directory
 
