@@ -457,7 +457,7 @@ jobs:
 
       - name: Plan and Apply GitHub
         env:
-          GH_TOKEN: ${{ env.GITHUB_PAT }}
+          GH_TOKEN: ${{ env.GITHUB_TOKEN }}
           TF_VAR_github_webhook_secret: ${{ env.GITHUB_WEBHOOK_SECRET }}
           TF_HTTP_ADDRESS: ${{ env.TF_ADDRESS }}
           TF_HTTP_LOCK_ADDRESS: ${{ env.TF_ADDRESS }}/lock
@@ -468,7 +468,7 @@ jobs:
           TF_HTTP_UNLOCK_METHOD: DELETE
           TF_HTTP_RETRY_WAIT_MIN: '5'
         run: |
-          : "${GH_TOKEN:?Set GITHUB_PAT in the Infisical github environment}"
+          : "${GH_TOKEN:?Set GITHUB_TOKEN in the Infisical github environment}"
           : "${TF_VAR_github_webhook_secret:?Set GITHUB_WEBHOOK_SECRET in the Infisical github environment}"
           # The provider falls back to gh auth token when GITHUB_TOKEN is unset.
           unset GITHUB_TOKEN

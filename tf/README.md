@@ -109,7 +109,7 @@ but do not order themselves by remote-state dependencies.
 Before the first GitHub job, provision the `github` environment and OIDC
 access through the Infisical root. In the `open-tofu` project's `github`
 environment, set `TF_ADDRESS`, `TF_USERNAME`, `TF_PASSWORD`,
-`GITHUB_WEBHOOK_SECRET`, and `GITHUB_PAT`. Use a fine-grained GitHub PAT
+`GITHUB_WEBHOOK_SECRET`, and `GITHUB_TOKEN`. Use a fine-grained GitHub PAT
 with **Webhooks: Read and write** for every managed repository. If any
 managed repository uses GitHub Pages, grant **Pages: Read** so the provider
 can look up its site settings. The job passes the PAT to GitHub CLI as
