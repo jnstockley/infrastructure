@@ -22,9 +22,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Step 2 - Get changed files between branches
+      - name: Step 2 - Get Compose files changed in the pull request
         id: get-changes
-        run: ./scripts/diffs-no-merge.sh ${{ github.base_ref }} ${{ github.head_ref }} "docker/racknerd|docker/photo-server"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./scripts/diffs-no-merge.sh "$BASE_SHA" "$HEAD_SHA" "docker/racknerd|docker/photo-server"
 
       - name: Step 3 - Setup Python
         uses: actions/setup-python@v7
@@ -45,6 +48,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Step 5 - Run Tests
+        if: ${{ steps.get-changes.outputs.changed_files != '' }}
         env:
           FILES: ${{ steps.get-changes.outputs.changed_files }}
         run: uv run pytest tests/test_containers.py
