@@ -130,6 +130,12 @@ resource "infisical_project_environment" "forgejo" {
   slug       = "forgejo"
 }
 
+resource "infisical_project_environment" "github" {
+  name       = "GitHub"
+  project_id = infisical_project.open-tofu.id
+  slug       = "github"
+}
+
 resource "infisical_project_environment" "infisical" {
   name       = "Infisical"
   project_id = infisical_project.open-tofu.id
