@@ -22,7 +22,7 @@ resource "github_repository_webhook" "code_scanning_alert" {
   repository = each.key
 
   configuration {
-    url          = "https://api.jstockley.com/webhook/github"
+    url          = "https://api.jstockley.com/webhook/github/code-scanning"
     content_type = "json"
     secret       = var.github_webhook_secret
   }
