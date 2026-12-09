@@ -5,7 +5,7 @@ operations. Docker Compose stacks are grouped by host; OpenTofu roots
 manage the APIs that configure those services and their surrounding
 infrastructure.
 
-[![Docker Deploy](https://github.com/jnstockley/infrastructure/actions/workflows/deploy.yml/badge.svg)](https://github.com/jnstockley/infrastructure/actions/workflows/deploy.yml)
+[![Remote OpenTofu State](https://github.com/jnstockley/infrastructure/actions/workflows/tf-state.yml/badge.svg)](https://github.com/jnstockley/infrastructure/actions/workflows/tf-state.yml)
 
 ## Start here
 
@@ -31,7 +31,7 @@ flowchart TD
     Repo --> Compose[Docker Compose stacks]
     Repo --> Tofu[OpenTofu provider roots]
     Secrets[Infisical secrets] --> Actions
-    Actions --> Deploy[SSH deployment]
+    Actions --> Deploy[Arcane GitOps]
     Deploy --> Photo[Photo server]
     Deploy --> Rack[Racknerd]
     Compose --> Photo

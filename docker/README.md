@@ -11,8 +11,8 @@ all hosts or services together.
 
 | Host | Responsibility | Deployment coverage |
 | --- | --- | --- |
-| [Photo server](photo-server/README.md) | On-premises applications, identity, DNS, and storage | SSH through a CI WireGuard connection |
-| [Racknerd](racknerd/README.md) | Public services, VPN, mail, and backup storage | Direct SSH from CI |
+| [Photo server](photo-server/README.md) | On-premises applications, identity, DNS, and storage | Arcane Git Sync |
+| [Racknerd](racknerd/README.md) | Public services, VPN, mail, and backup storage | Arcane Git Sync |
 | [Synology](synology/README.md) | Beszel NAS monitoring | Manual; excluded from deployment and image smoke-test paths |
 
 ## Networking
@@ -159,17 +159,13 @@ docker compose -f docker/racknerd/api/compose.yml logs --tail=100
 
 ## Automated deployment
 
-[deploy.yml](../.github/workflows/deploy.yml) runs on closed PRs targeting
-`main` when a Racknerd or photo server `compose.yml` matches. It uses
-[scripts/diffs.sh](../scripts/diffs.sh) to select changed Compose files,
-fetches SSH/VPN credentials from Infisical, resets the remote checkout to
-`origin/main`, pulls, and recreates selected stacks. It then prunes unused
-images and Docker resources. The remote reset discards tracked host edits.
-
-The workflow does not explicitly check `pull_request.merged`. Changes only
-to environment samples, scripts, or mounted config do not trigger it;
-Synology is excluded. See the [automation guide](../.github/README.md) for
-these boundaries before relying on an automatic rollout.
+The Arcane job in [Remote OpenTofu State](../.github/workflows/tf-state.yml)
+discovers Racknerd and photo server stacks by their Compose paths. OpenTofu
+registers each sync on pushes to `main`. The workflow triggers Arcane Git
+Sync for changed stacks after the apply. Arcane also polls `main` every
+five minutes as a fallback. The
+[Arcane deployment guide](../tf/arcane/README.md) covers cutover, local
+environment files, and stack removal.
 
 ## Persistence and recovery
 

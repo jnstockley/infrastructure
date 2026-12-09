@@ -15,6 +15,7 @@ single root configuration. Use the version pinned in
 | Root | Managed configuration |
 | --- | --- |
 | [AdGuard](adguard/README.md) | DNS server settings, clients, local rewrites, and filtering rules |
+| [Arcane](arcane/README.md) | Git Syncs for Racknerd and photo server Docker Compose stacks |
 | [Authentik](authentik/README.md) | Users, groups, applications, OAuth/proxy providers, and outpost |
 | [Better Stack](better-stack/README.md) | External uptime checks and local-monitor heartbeat |
 | [Cloudflare](cloudflare/README.md) | DNS, dynamic address lookups, tunnels, and Zero Trust |
@@ -104,7 +105,8 @@ recovery procedure; reverting HCL alone does not restore deleted data.
 checks formatting, retrieves each environment's secrets from Infisical,
 initializes, validates, and plans. It applies saved plans on pushes to
 `main`; PR jobs plan without applying. Provider jobs serialize by root,
-but do not order themselves by remote-state dependencies.
+but do not order themselves by remote-state dependencies. The Arcane job
+also reacts to Compose paths. Existing-project adoption runs locally.
 
 Before the first GitHub job, provision the `github` environment and OIDC
 access through the Infisical root. In the `open-tofu` project's `github`
