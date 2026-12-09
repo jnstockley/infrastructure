@@ -14,13 +14,24 @@ creation, and Git Sync leaves previously stopped projects stopped.
 
 1. On the Arcane manager, open **System → API Keys → Create API Key**.
 2. Name the key, for example `OpenTofu Arcane`, and choose an expiry.
-3. Under **Permissions**, grant the following scopes. Apply the agent
-   scopes to both the local photo server environment and the Racknerd agent.
+3. Under **Permissions**, grant the following permissions. The API key
+   form grants selected permissions globally, so selecting
+   `projects:deploy` there covers both photo server and Racknerd.
+   To restrict agent permissions to those two hosts, use the CLI or API
+   with a grant for each agent ID. Use `0` for photo server and the
+   connected agent's ID for Racknerd. The key owner's account must
+   also have access to both agents.
+   [Arcane API key scope options](https://getarcane.app/docs/access/roles#scope-api-keys)
 
    | Scope | Permissions |
    | --- | --- |
    | Global | `environments:list`, `environments:read`, `git-repositories:list`, `git-repositories:read` |
-   | Both agents | `gitops:list`, `gitops:read`, `gitops:create`, `gitops:update`, `gitops:sync`, `projects:list`, `projects:read`, `projects:deploy`, `activities:list`, `activities:read` |
+   | Global, when creating environments or repositories | `environments:create`, `git-repositories:create` |
+   | Required on both agents | `gitops:list`, `gitops:read`, `gitops:create`, `gitops:update`, `gitops:sync`, `projects:list`, `projects:read`, `projects:deploy`, `activities:list`, `activities:read` |
+
+   The create permissions are only needed when OpenTofu is intended to
+   create those resources. For hosts and repositories already in Arcane,
+   follow [Bootstrap and cutover](#bootstrap-and-cutover) to import them.
 
 4. Create the key and copy it from the dialog. Arcane shows the full key
    once.
@@ -67,7 +78,10 @@ planned deletions or project renames.
    tofu import arcane_git_repository.infrastructure "$REPOSITORY_ID"
    ```
 
-   CI requires these imports before deployment. The resource bindings
+   If `tofu plan` proposes creating either existing environment or the
+   repository, check that its import succeeded and that OpenTofu is using
+   the same remote state before applying. Missing imports can lead to a
+   `403 Forbidden` for the create permissions above. The resource bindings
    preserve the existing agent settings and repository authentication.
    If `tofu providers` shows that the existing Arcane state uses
    `registry.terraform.io/hellscrimson/arcane`, migrate its provider
