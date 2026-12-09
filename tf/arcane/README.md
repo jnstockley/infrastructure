@@ -49,7 +49,7 @@ creation, and Git Sync leaves previously stopped projects stopped.
 The key can read existing agents and repositories, manage and trigger
 Pull syncs, and start new projects. Use an appropriately scoped key for
 planned deletions or project renames.
-[Arcane API keys](https://getarcane.app/docs/reference/api#generating-an-api-key) ·
+[API keys](https://getarcane.app/docs/reference/api#generating-an-api-key)
 [Arcane permission reference](https://getarcane.app/docs/reference/permissions)
 
 ## Bootstrap and cutover
