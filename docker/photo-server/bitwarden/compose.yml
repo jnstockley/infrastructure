@@ -2,7 +2,7 @@
 name: bitwarden-lite
 services:
   bitwarden:
-    image: ghcr.io/bitwarden/lite:2026.11.0
+    image: ghcr.io/bitwarden/lite:2026.11.3
     container_name: bitwarden
     volumes:
       - ./data:/etc/bitwarden
