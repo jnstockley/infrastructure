@@ -106,6 +106,12 @@ resource "infisical_project_environment" "adguard" {
   slug       = "adguard"
 }
 
+resource "infisical_project_environment" "arcane" {
+  name       = "Arcane"
+  project_id = infisical_project.open-tofu.id
+  slug       = "arcane"
+}
+
 resource "infisical_project_environment" "authentik" {
   name       = "Authentik"
   project_id = infisical_project.open-tofu.id

@@ -20,8 +20,8 @@ arguments. Read each script before using an operational command.
 `ssh.sh` writes the `-k` argument as key content despite usage text also
 mentioning a key path. It disables SSH host key verification, supplies an
 empty passphrase to Expect, and cleans temporary files at the end of the
-successful path. Current deploy workflows use the SSH action directly;
-this helper is not their deployment implementation.
+successful path. The legacy SSH deployment workflow calls the SSH action
+directly.
 
 ## Local validation
 
