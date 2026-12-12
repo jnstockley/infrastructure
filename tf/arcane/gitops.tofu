@@ -1,6 +1,8 @@
 locals {
   docker_root = "${path.module}/../../docker"
 
+  excluded_stacks = toset(["arcane", "arcane-agent"])
+
   compose_files = merge([
     for host in local.hosts : {
       for path in fileset("${local.docker_root}/${host}", "*/compose.yml") :
@@ -14,6 +16,34 @@ locals {
       name         = basename(dirname(path))
       project_name = coalesce(try(compose.name, null), basename(dirname(path)))
     }
+    if !contains(local.excluded_stacks, basename(dirname(path))) && !try(contains(local.excluded_stacks, compose.name), false)
+  }
+}
+
+# Forget the existing manager and agent syncs without deleting their projects.
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/arcane/compose.yml"]
+  to   = arcane_gitops_sync.excluded_manager
+}
+
+removed {
+  from = arcane_gitops_sync.excluded_manager
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/racknerd/arcane-agent/compose.yml"]
+  to   = arcane_gitops_sync.excluded_agent
+}
+
+removed {
+  from = arcane_gitops_sync.excluded_agent
+
+  lifecycle {
+    destroy = false
   }
 }
 
