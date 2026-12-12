@@ -82,9 +82,9 @@ docker compose -f docker/racknerd/api/compose.yml config --quiet
 FILES=docker/racknerd/api/compose.yml uv run pytest tests/test_containers.py
 ```
 
-[Deployment CI](../../.github/README.md) uses direct SSH and recreates only
-selected changed Compose projects. Host Postfix changes, mounted configs,
-and `.env` provisioning need separate rollout steps. Verify both HTTP
+[Arcane](../../tf/arcane/README.md) deploys Compose projects and syncs
+tracked stack files. Host Postfix and local `.env` files need separate
+rollout steps. Verify both HTTP
 health and any affected mail, VPN, or sync path after deployment.
 
 WireGuard publishes UDP 51820. Beszel publishes TCP 45876; confirm intended

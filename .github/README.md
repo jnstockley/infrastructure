@@ -13,8 +13,8 @@ environments, and credentials.
 | --- | --- | --- |
 | [Lint](workflows/lint.yml) | PRs to `main`/`beta`; pushes to `main` | Detects changed file types and runs relevant linters, including Markdown |
 | [Docker compatibility](workflows/docker-compatibility.yml) | PRs to `beta` changing Racknerd/photo server `compose.yml` | Selects changed files, installs Python dependencies, and runs image smoke checks |
-| [Docker deploy](workflows/deploy.yml) | Closed PRs to `main` matching those hosts' `compose.yml` | Finds changed stacks and recreates them over SSH |
-| [Remote OpenTofu state](workflows/tf-state.yml) | PRs to `main`/`beta` and pushes to `main` touching `tf/**` or this workflow | Formats, detects provider changes, initializes, validates, plans, and applies on a push to `main` |
+| [Legacy Docker deploy](workflows/deploy.yml) | Closed PRs to `main` matching those hosts' `compose.yml` | Finds changed stacks and recreates them over SSH |
+| [Remote OpenTofu State](workflows/tf-state.yml) | PRs and pushes touching OpenTofu or eligible Docker paths | Validates and reconciles provider roots, including Arcane |
 | [Trivy repository/images](workflows/trivy-scan.yml) | PRs/pushes to `main`, Monday 06:00 UTC, or manual dispatch | Repository filesystem, IaC, and conditionally Docker image scans |
 | [Trivy hosts](workflows/trivy-host-scan.yml) | Monday 07:00 UTC or manual dispatch | Runs host filesystem scans on Racknerd and photo server and retrieves SARIF |
 
@@ -28,35 +28,12 @@ not run Markdown lint or Nix checks; Markdown has a separate CI job.
 flowchart TD
     Beta[PR to beta with matching Compose change] --> Smoke[Image startup smoke check]
     Review[PR to main] --> Lint[Changed-type lint and security scans]
-    Closed[PR closed against main with matching Compose path] --> Diff[Detect changed host Compose files]
-    Diff --> Secrets[Infisical OIDC credentials]
-    Secrets --> Rack[Direct SSH to Racknerd]
-    Secrets --> VPN[WireGuard for photo server]
-    VPN --> Photo[SSH to photo server]
-    Rack --> Recreate[Reset checkout, pull, recreate selected stacks]
-    Photo --> Recreate
-    Recreate --> Prune[Prune unused images and Docker resources]
+    Main[Push to main] --> Tofu[Reconcile Arcane Git Syncs over WireGuard]
+    Tofu --> Arcane[Trigger Arcane Git Sync for changed stacks]
 ```
 
-Arrows show execution paths, not a guaranteed promotion sequence. The
-workflow definitions do not require a `beta` PR before a `main` PR.
-Deployment uses [diffs.sh](../scripts/diffs.sh), while compatibility uses
-[diffs-no-merge.sh](../scripts/diffs-no-merge.sh). Remote deployment resets
-tracked host changes and runs `up -d --force-recreate --remove-orphans`
-for each selected Compose file.
-
-Current deployment limits:
-
-- The close trigger has no explicit `pull_request.merged` guard. Treat a
-  closed unmerged PR as a possible trigger; changed-file detection still
-  relies on merge history.
-- Only Racknerd/photo server `compose.yml` changes trigger deployment.
-  Mounted configuration, scripts, environment files, and Synology are
-  outside that selection.
-- Secrets fetched by deployment supply SSH and VPN connectivity. The
-  workflow does not provision every stack's host-local `.env` file.
-- A completed SSH command does not establish end-to-end application
-  health or a tested database rollback.
+The [Arcane deployment guide](../tf/arcane/README.md) covers the transition
+from the legacy SSH workflow. Synology is outside this deployment flow.
 
 ## OpenTofu execution
 
@@ -70,7 +47,11 @@ The [OpenTofu overview](../tf/README.md) maps remote-state dependencies and
 the Cloudflare/Authentik cycle. The Tailscale path filter currently uses
 `tf/tailcale/**`, and Databasus has no provider job. Provider README changes
 can select an existing root's job because filters cover whole directories.
-CI uses WireGuard for Proxmox, UniFi, and Uptime Kuma private API access.
+CI uses WireGuard for Arcane, Proxmox, UniFi, and Uptime Kuma private API
+access. Arcane plans against its state on PRs and pushes. A push to
+`main` applies the plan. Existing projects are adopted locally during
+cutover. See the
+[Arcane guide](../tf/arcane/README.md).
 
 ## Security reports and dependency updates
 

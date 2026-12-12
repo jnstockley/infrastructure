@@ -121,11 +121,9 @@ docker compose -f docker/photo-server/immich/compose.yml config --quiet
 FILES=docker/photo-server/immich/compose.yml uv run pytest tests/test_containers.py
 ```
 
-[Deployment CI](../../.github/README.md) connects through WireGuard before
-SSH. Only changed `compose.yml` files are selected; changes to mounted
-Traefik routes or other config alone need a deliberate rollout. After an
-authorized deployment, inspect `ps`, logs, and application health through
-the intended ingress route.
+[Arcane](../../tf/arcane/README.md) deploys Compose projects and syncs
+tracked stack files. After deployment, inspect `ps`, logs, and application
+health through the intended ingress route.
 
 ## Persistence and runbooks
 

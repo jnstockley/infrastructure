@@ -7,7 +7,10 @@ on:
     paths:
       - 'tf/**'
       - '.github/workflows/tf-state.yml'
+      - 'scripts/arcane-sync.sh'
       - 'scripts/configure-vpn-dns.sh'
+      - 'docker/photo-server/**'
+      - 'docker/racknerd/**'
   pull_request:
     branches:
       - main
@@ -15,7 +18,10 @@ on:
     paths:
       - 'tf/**'
       - '.github/workflows/tf-state.yml'
+      - 'scripts/arcane-sync.sh'
       - 'scripts/configure-vpn-dns.sh'
+      - 'docker/photo-server/**'
+      - 'docker/racknerd/**'
 
 jobs:
   lint:
@@ -32,11 +38,17 @@ jobs:
 
       - name: Check format
         run: tofu fmt -recursive -check
+
   changes:
     name: Detect changed paths
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       adguard: ${{ steps.filter.outputs.adguard }}
+      arcane: ${{ steps.filter.outputs.arcane }}
+      arcane_files: ${{ steps.filter.outputs.arcane_files }}
       authentik: ${{ steps.filter.outputs.authentik }}
       better-stack: ${{ steps.filter.outputs.better-stack }}
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
@@ -55,11 +67,20 @@ jobs:
         uses: dorny/paths-filter@v4
         id: filter
         with:
+          list-files: json
           filters: |
             adguard:
               - 'tf/adguard/**'
               - 'tf/.opentofu-version'
               - '.github/workflows/tf-state.yml'
+            arcane:
+              - 'tf/arcane/**'
+              - 'tf/.opentofu-version'
+              - '.github/workflows/tf-state.yml'
+              - 'docker/photo-server/**'
+              - 'docker/racknerd/**'
+              - 'scripts/arcane-sync.sh'
+              - 'scripts/configure-vpn-dns.sh'
             authentik:
               - 'tf/authentik/**'
               - 'tf/.opentofu-version'
@@ -166,6 +187,93 @@ jobs:
           if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
             tofu apply -auto-approve tfplan
           fi
+
+  arcane:
+    name: Run Arcane
+    concurrency:
+      group: arcane
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    needs: [lint, changes]
+    if: needs.changes.outputs.arcane == 'true'
+    environment: arcane
+    permissions:  # Needed for Infisical
+      id-token: write  # Required for OIDC authentication
+      contents: read   # Required for checking out code
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up OpenTofu
+        uses: opentofu/setup-opentofu@v2
+        with:
+          tofu_version_file: tf/.opentofu-version
+          tofu_wrapper: false
+
+      - name: Fetch secrets from Infisical
+        uses: Infisical/secrets-action@v1.0.18
+        with:
+          method: "oidc"
+          identity-id: "646b2754-c197-462a-a2c3-9db2507b4b8e"
+          domain: "https://secrets.jstockley.com"
+          project-slug: "open-tofu"
+          env-slug: "arcane"
+
+      - name: Init Arcane
+        env:
+          TF_HTTP_USERNAME: ${{ env.TF_USERNAME }}
+          TF_HTTP_PASSWORD: ${{ env.TF_PASSWORD }}
+        run: |
+          cd tf/arcane
+          tofu init \
+          -backend-config=address="$TF_ADDRESS" \
+          -backend-config=lock_address="$TF_ADDRESS/lock" \
+          -backend-config=unlock_address="$TF_ADDRESS/lock" \
+          -backend-config=lock_method=POST \
+          -backend-config=unlock_method=DELETE \
+          -backend-config=retry_wait_min=5 \
+          -reconfigure \
+          -upgrade
+
+      - name: Validate Arcane
+        run: |
+          cd tf/arcane
+          tofu validate
+
+      - name: Setup WireGuard Connection
+        run: |
+          set -o pipefail
+          sudo apt-get update
+          sudo apt-get install -y wireguard resolvconf
+          printf '%s\n' "$VPN_CONFIG" | sudo install -m 600 /dev/stdin /etc/wireguard/wg0.conf
+          sudo wg-quick up wg0
+          bash scripts/configure-vpn-dns.sh arcane.local.jstockley.com
+
+      - name: Plan and Apply Arcane
+        env:
+          TF_VAR_arcane_api_key: ${{ env.ARCANE_API_KEY }}
+          TF_HTTP_USERNAME: ${{ env.TF_USERNAME }}
+          TF_HTTP_PASSWORD: ${{ env.TF_PASSWORD }}
+        run: |
+          cd tf/arcane
+          umask 077
+          trap 'rm -f tfplan' EXIT
+          tofu plan -out=tfplan
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
+            tofu apply -auto-approve tfplan
+          fi
+
+      - name: Sync changed Arcane stacks
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          CHANGED_PATHS: ${{ needs.changes.outputs.arcane_files }}
+          TF_HTTP_USERNAME: ${{ env.TF_USERNAME }}
+          TF_HTTP_PASSWORD: ${{ env.TF_PASSWORD }}
+        run: |
+          tofu -chdir=tf/arcane output -json git_syncs | bash scripts/arcane-sync.sh
 
   authentik:
     name: Run Authentik
