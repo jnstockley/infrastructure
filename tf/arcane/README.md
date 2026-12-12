@@ -2,10 +2,11 @@
 
 [OpenTofu overview](../README.md) · [Docker deployment](../../docker/README.md#automated-deployment)
 
-This root computes one pull sync for every `docker/<host>/<stack>/compose.yml`
-on Racknerd and photo server. It uses the Compose project name, or the
-folder name when Compose omits it. On a relevant push to `main`, GitHub
-Actions applies the sync configuration over WireGuard and asks Arcane to
+This root computes pull syncs from `docker/<host>/<stack>/compose.yml`
+on Racknerd and photo server, excluding stacks with a folder or project
+name of `arcane`, `arcane-agent`, or `arcane-manager`. It uses the Compose
+project name, or the folder name when Compose omits it. On a relevant push
+to `main`, GitHub Actions applies the sync configuration over WireGuard and asks Arcane to
 sync stacks with changes anywhere in their directories. Arcane also polls
 `main` every five minutes as a fallback. OpenTofu starts new projects on
 creation, and Git Sync leaves previously stopped projects stopped.
