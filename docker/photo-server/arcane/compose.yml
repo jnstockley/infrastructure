@@ -15,6 +15,7 @@ services:
       - ARCANE_OIDC_CLIENT_ID=vYQq0ffAnfGnkuZidCfj3HpJrmU0f1AQmMC1rkO0
       - ARCANE_OIDC_ISSUER_URL=https://idp.jstockley.com/application/o/arcane/
       - ARCANE_OIDC_PROVIDER_NAME=Authentik
+      - ARCANE_TRUSTED_PROXIES=172.18.0.0/16,fd6e:3ea9:a697:1::/64
       - PUID=1000
       - PGID=1000
     env_file:
