@@ -116,8 +116,14 @@ group_vulnerabilities() {
       def uri: split("/") | map(@uri) | join("/");
       def escape_link: gsub("\\["; "\\[") | gsub("\\]"; "\\]");
 
-      def host_message($vulnerability; $instances; $title):
+      def table_cell:
+        gsub("[\r\n]+"; " ") | gsub("(?<char>[\\\\|\\[\\]_*~<>\u0060])"; "\\\(.char)");
+
+      def host_help($vulnerability; $instances; $title; $description):
         ($vulnerability.PrimaryURL // "") as $link
+        | (if $link == "" then "—"
+           else "[\($vulnerability.VulnerabilityID | table_cell)](<\($link | gsub("[|]"; "%7C"))>)"
+           end) as $advisory
         | {
             text: ([
               $title,
@@ -126,19 +132,18 @@ group_vulnerabilities() {
               "Affected installations",
               ($instances[] |
                 "\(.host)\(if .architecture then " (\(.architecture))" else "" end) | Installed version \(.installed) | Fixed version \(.fixed)")
-            ] + (if $link == "" then [] else ["", $link] end) | join("\n")),
+            ] + (if $link == "" then [] else ["", $link] end) + ["", $description] | join("\n")),
             markdown: ([
-              "**Package** \($vulnerability.PkgName)",
+              "**Vulnerability \($vulnerability.VulnerabilityID | table_cell)**",
               "",
-              "**Vulnerability** \($vulnerability.VulnerabilityID)",
+              "| Severity | Package | Affected host | Architecture | Installed version | Fixed version | Advisory |",
+              "| --- | --- | --- | --- | --- | --- | --- |",
+              ($instances[] | [$vulnerability.Severity, $vulnerability.PkgName, .host,
+                (.architecture // "—"), .installed, .fixed] | map(table_cell)
+                | "| \(join(" | ")) | \($advisory) |"),
               "",
-              "**Severity** \($vulnerability.Severity)",
-              "",
-              "| Affected host | Architecture | Installed version | Fixed version |",
-              "| --- | --- | --- | --- |",
-              ($instances[] | [.host, (.architecture // "—"), .installed, .fixed]
-                | map(gsub("[|]"; "\\|")) | "| \(join(" | ")) |")
-            ] + (if $link == "" then [] else ["", "[View advisory \($vulnerability.VulnerabilityID)](<\($link)>)"] end) | join("\n"))
+              $description
+            ] | join("\n"))
           };
 
       (if $scope == "host" then "Trivy host vulnerabilities" else "Trivy repository dependencies" end) as $tool
@@ -149,6 +154,7 @@ group_vulnerabilities() {
           | .value
           | .group.advisory as $vulnerability
           | "\($vulnerability.VulnerabilityID) in \($vulnerability.PkgName)" as $title
+          | (($vulnerability.Description // $vulnerability.Title // $title)[:1024]) as $description
           | (if $scope == "host"
             then "\($vulnerability.VulnerabilityID)/\($vulnerability.PkgName)/\(.hash[:12])"
             else "\($vulnerability.VulnerabilityID)/\(.hash[:16])"
@@ -159,7 +165,7 @@ group_vulnerabilities() {
               rule: ({
                 id: $id,
                 shortDescription: {text: $title},
-                fullDescription: {text: (($vulnerability.Description // $vulnerability.Title // $title)[:1024])},
+                fullDescription: {text: $description},
                 properties: {
                   tags: (["security", "vulnerability"] + if $scope == "host"
                     then ["host", $vulnerability.Severity] + ($instances | map(.host) | unique)
@@ -168,7 +174,9 @@ group_vulnerabilities() {
                   "security-severity": (if $vulnerability.Severity == "CRITICAL" then "9.5" else "8.0" end)
                 }
               }
-              + (if $vulnerability.Description then {help: {text: $vulnerability.Description}} else {} end)
+              + (if $scope == "host" then {help: host_help($vulnerability; $instances; $title; $description)}
+                 elif $vulnerability.Description then {help: {text: $vulnerability.Description}}
+                 else {} end)
               + (if $vulnerability.PrimaryURL then {helpUri: $vulnerability.PrimaryURL} else {} end)),
               result: ({
                 ruleId: $id,
@@ -177,7 +185,7 @@ group_vulnerabilities() {
                 locations: [{physicalLocation: {artifactLocation: {uri: $anchor}}}],
                 partialFingerprints: {primaryLocationLineHash: "\(.hash[:16]):1"}
               } + if $scope == "host" then {
-                message: host_message($vulnerability; $instances; $title)
+                message: {text: $title}
               } else {
                 message: {
                   text: "\($title)\n\n\($details)",
@@ -200,6 +208,18 @@ group_vulnerabilities() {
           }]
         }
     ' "$workdir/groups.jsonl" >"$workdir/report.sarif"
+    if [[ "$scope" == host ]]; then
+        # The upload action compresses compact JSON and adds run metadata before upload.
+        # Reserve room for that metadata under GitHub's 10 MB gzip limit.
+        local compressed_bytes
+        compressed_bytes=$(jq -c . "$workdir/report.sarif" | gzip -cn | wc -c)
+        compressed_bytes=${compressed_bytes//[[:space:]]/}
+        if ((compressed_bytes > 9900000)); then
+            echo "Host SARIF is too large to upload: $compressed_bytes gzip bytes (preflight limit: 9900000)." >&2
+            return 1
+        fi
+        echo "Host SARIF size: $compressed_bytes gzip bytes."
+    fi
     mv -f -- "$workdir/report.sarif" "$output"
 }
 
