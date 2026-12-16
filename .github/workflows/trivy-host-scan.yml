@@ -144,18 +144,34 @@ jobs:
                 echo "$host: Trivy could not read the package inventory." >&2
                 return 1
               fi
+              echo "$host: Scan command completed."
             else
               status=$?
               case "$status" in
                 20) echo "$host: SSH connected, but unpacking the scan configuration failed." ;;
                 21) echo "$host: SSH connected, but Docker Compose is unavailable to the SSH account." ;;
                 22)
+                  # Publish only fixed messages. The remote log may include credentials or inventory details.
                   if grep -Eqi 'Cannot connect to the Docker daemon|permission denied.*Docker daemon' "$scan_log"; then
                     echo "$host: Docker Compose cannot access the Docker daemon as the SSH account."
                   elif grep -Eqi 'bind source path does not exist|invalid mount config' "$scan_log"; then
                     echo "$host: Docker Compose could not mount a required scan file."
+                  elif grep -Eqi 'failed to download (vulnerability )?DB|database (download|update) error|failed to download vulnerability database' "$scan_log"; then
+                    if grep -Eqi 'TOOMANYREQUESTS|too many requests|HTTP (status )?429' "$scan_log"; then
+                      echo "$host: Trivy could not refresh the vulnerability database because a registry rate-limited the download."
+                    else
+                      echo "$host: Trivy could not download or update the vulnerability database."
+                    fi
+                  elif grep -Eqi 'failed to pull|pull access denied|failed to resolve reference|manifest unknown|Error response from daemon:.*(Get |Head )' "$scan_log"; then
+                    echo "$host: Docker could not pull the Trivy image."
+                  elif grep -Eqi 'no space left on device|disk quota exceeded' "$scan_log"; then
+                    echo "$host: Docker or Trivy ran out of storage."
+                  elif grep -Eqi 'failed to (load|read|parse) config|error (loading|reading|parsing) config' "$scan_log"; then
+                    echo "$host: Trivy could not load the host scan configuration."
+                  elif grep -Eqi 'rootfs scan error|scan failed|\[dpkg\].*parse error' "$scan_log"; then
+                    echo "$host: Trivy failed while scanning the host filesystem."
                   else
-                    echo "$host: Docker Compose started the scan command but could not complete it."
+                    echo "$host: Docker Compose or Trivy failed with an unclassified error."
                   fi
                   ;;
                 255)
