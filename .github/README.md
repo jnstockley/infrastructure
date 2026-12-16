@@ -15,7 +15,7 @@ environments, and credentials.
 | [Docker compatibility](workflows/docker-compatibility.yml) | PRs to `beta` changing Racknerd/photo server `compose.yml` | Selects changed files, installs Python dependencies, and runs image smoke checks |
 | [Legacy Docker deploy](workflows/deploy.yml) | Closed PRs to `main` matching those hosts' `compose.yml` | Finds changed stacks and recreates them over SSH |
 | [Remote OpenTofu State](workflows/tf-state.yml) | PRs and pushes touching OpenTofu or eligible Docker paths | Validates and reconciles provider roots, including Arcane |
-| [Trivy repository](workflows/trivy-scan.yml) | PRs/pushes to `main`, daily 06:17 UTC, or manual dispatch | Scans misconfigurations, secrets, dependency files, and pinned OpenTofu binaries |
+| [Trivy repository](workflows/trivy-scan.yml) | PRs/pushes to `main`, daily 06:17 UTC, or manual dispatch | Scans misconfigurations, secrets, and dependency files |
 | [Trivy hosts](workflows/trivy-host-scan.yml) | Daily 07:23 UTC or manual dispatch on `main` | Scans installed Debian packages on Racknerd and the photo server |
 
 The lint workflow retains a `nix/**` filter and Nix lint job, although this

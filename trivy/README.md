@@ -7,11 +7,15 @@ Repository misconfiguration and secret scans report all severities.
 Host and dependency vulnerability scans report HIGH and CRITICAL findings
 with an available fix.
 
+To run a scan manually, open **Actions → Trivy Security Scanning → Run
+workflow** and select an individual repository scan or `all`. Use
+**Trivy Linux Host Scanning → Run workflow** on `main` to scan both hosts.
+
 | Scan | Configuration | Alert identity |
 | --- | --- | --- |
 | Repository misconfigurations | [repository-misconfig.yaml](repository-misconfig.yaml) | One alert per rule, with links to affected files and lines |
 | Repository secrets | [repository-secrets.yaml](repository-secrets.yaml) | One alert per detected occurrence, with Trivy's masked match |
-| Repository dependencies | [repository-dependencies.yaml](repository-dependencies.yaml) | One alert per package and advisory across dependency files and OpenTofu binaries |
+| Repository dependencies | [repository-dependencies.yaml](repository-dependencies.yaml) | One alert per package and advisory across dependency files |
 | Installed host packages | [host-vulnerabilities.yaml](host-vulnerabilities.yaml) | One alert per package and advisory across the photo server and Racknerd |
 
 The repository workflow runs Trivy Action against the checked-out tree.
@@ -23,13 +27,7 @@ GitHub's native secret scanning provides
 separate history scanning where enabled.
 
 Dependency scanning includes development and transitive Python packages from
-`uv.lock` and other dependency files supported by Trivy. CI installs the
-version in `tf/.opentofu-version` and downloads the Linux providers pinned
-in each root's `.terraform.lock.hcl`. Trivy checks the Go modules and Go
-standard library identified in those binaries. Provider and CLI advisories
-depend on whether Trivy can identify the component version in the binary
-and match it to an advisory. The job skips backend initialization and scans
-the provider binaries without executing them.
+`uv.lock` and other dependency files supported by Trivy.
 
 The [host workflow](../.github/workflows/trivy-host-scan.yml) runs both Debian
 package scans in parallel using the one-shot [Compose service](compose.yml).
@@ -60,10 +58,9 @@ that meets the reporting filters. The misconfiguration scan likewise keeps
 a rule present while any reported occurrence remains. A complete scan with
 zero reportable findings can close the category's prior alerts.
 
-Dependency alerts remain open while any occurrence meets the reporting
-filters in a dependency file, the OpenTofu CLI, or a provider. If a required
-inventory fails, the dependency job leaves its previous GitHub results in
-place.
+Dependency alerts remain open while any occurrence in a dependency file
+meets the reporting filters. If a required inventory fails, the dependency
+job leaves its previous GitHub results in place.
 
 GitHub tracks each SARIF category independently. If the old Trivy categories
 have existing analyses, verify the replacement reports on `main` before
