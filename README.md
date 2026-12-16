@@ -19,7 +19,7 @@ infrastructure.
 | [Automation](.github/README.md) | GitHub Actions triggers, deployment behavior, and Renovate |
 | [Scripts](scripts/README.md) | Local linting, change detection, SSH, and maintenance helpers |
 | [Tests](tests/README.md) | Container image smoke checks and their limits |
-| [Security scanning](trivy/README.md) | Repository, image, and host scans |
+| [Security scanning](trivy/README.md) | Repository and host scans |
 | [Host services](services/README.md) | Databasus verification agent systemd unit |
 | [Operations documentation](docs/README.md) | Runbook index and documentation maintenance rules |
 

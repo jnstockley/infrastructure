@@ -1,0 +1,30 @@
+---
+format: json
+timeout: 10m
+list-all-pkgs: true
+severity:
+  - HIGH
+  - CRITICAL
+
+db:
+  no-progress: true
+
+pkg:
+  include-dev-deps: true
+  types:
+    - library
+
+scan:
+  disable-telemetry: true
+  offline: true
+  scanners:
+    - vuln
+  skip-dirs:
+    - '**/.git'
+    - '**/.terraform'
+    - '**/.venv'
+    - '**/node_modules'
+    - '**/.cache'
+
+vulnerability:
+  ignore-unfixed: true

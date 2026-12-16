@@ -1,12 +1,34 @@
 ---
-name: trivy
+name: trivy-host
+
 services:
   trivy:
     image: aquasec/trivy:0.77.0
-    container_name: trivy
+    command: ["--config", "/config/host-vulnerabilities.yaml", "rootfs", "/host"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    network_mode: bridge
     volumes:
-      - /:/app:ro
-      - ./:/report:rw
-    working_dir: /app
-    command: ["fs", "--skip-dirs", "var/lib/docker/,run/,tmp/", "-f", "sarif", "-o", "/report/trivy-results.sarif", "--severity", "CRITICAL,HIGH", "--ignore-unfixed", "--scanners", "vuln,misconfig", "."]
-    restart: 'no'
+      - type: bind
+        source: ./host-vulnerabilities.yaml
+        target: /config/host-vulnerabilities.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /etc/debian_version
+        target: /host/etc/debian_version
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/lib/dpkg/status
+        target: /host/var/lib/dpkg/status
+        read_only: true
+        bind:
+          create_host_path: false

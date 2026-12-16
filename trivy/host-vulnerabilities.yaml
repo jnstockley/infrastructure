@@ -1,0 +1,26 @@
+---
+format: json
+timeout: 10m
+list-all-pkgs: true
+severity:
+  - HIGH
+  - CRITICAL
+
+cache:
+  dir: /tmp/trivy-cache
+
+db:
+  no-progress: true
+
+pkg:
+  types:
+    - os
+
+scan:
+  disable-telemetry: true
+  scanners:
+    - vuln
+  parallel: 2
+
+vulnerability:
+  ignore-unfixed: true
