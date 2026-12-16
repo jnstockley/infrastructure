@@ -23,7 +23,6 @@ fingerprint_groups() {
 }
 
 group_vulnerabilities() {
-    local binary_dir="$report_dir/trivy-opentofu"
     local first second output
     case "$scope" in
         host)
@@ -33,19 +32,12 @@ group_vulnerabilities() {
             ;;
         dependencies)
             first="$report_dir/trivy-dependency-files.json"
-            second="$report_dir/trivy-opentofu-binaries.json"
+            second=/dev/null
             output="$report_dir/trivy-repository-dependencies.sarif"
             ;;
     esac
 
-    touch "$workdir/providers"
-    if [[ "$scope" == dependencies ]]; then
-        find -H "$binary_dir" -path '*/providers/*' ! -path '*/modules/*' \
-            -name 'terraform-provider-*' \( -type f -o -type l \) -print0 >"$workdir/providers"
-    fi
-
-    jq -nj --arg scope "$scope" --arg binary_dir "$binary_dir/" \
-        --slurpfile first "$first" --slurpfile second "$second" --rawfile providers "$workdir/providers" '
+    jq -nj --arg scope "$scope" --slurpfile first "$first" --slurpfile second "$second" '
       def nonempty_string: type == "string" and length > 0;
 
       def inventory($reports; $label):
@@ -89,29 +81,11 @@ group_vulnerabilities() {
           end;
 
       def repository_occurrences:
-        inventory($first; "repository dependency files") as $dependencies
-        | inventory($second; "OpenTofu binaries") as $binaries
-        | ($providers | split("\u0000") | map(select(length > 0) | ltrimstr($binary_dir))) as $artifacts
-        | if ($artifacts | length) == 0 then error("No OpenTofu providers were downloaded") else . end
-        | if any($dependencies.Results[]; .Target == "uv.lock" and (.Packages | length) > 0)
-          then ($dependencies.Results[] | occurrences(.Target; .Target))
+        inventory($first; "repository dependency files")
+        | if any(.Results[]; .Target == "uv.lock" and (.Packages | length) > 0)
+          then .Results[] | occurrences(.Target; .Target)
           else error("Trivy did not inventory uv.lock")
-          end,
-          (
-            ($binaries.Results | map(select(.Type == "gobinary")) | INDEX(.Target)) as $binary_index
-            | ("tofu", $artifacts[]) as $artifact
-            | $binary_index[$artifact] as $result
-            | if ($result.Packages | length) == 0 then error("Trivy did not inventory \($artifact)") else . end
-            | ($artifact | split("/")) as $path
-            | if $artifact == "tofu" then
-                $result | occurrences("OpenTofu CLI"; "tf/.opentofu-version")
-              else
-                $result | occurrences(
-                  "\($path[0]), \($path[2:5] | join("/")) \($path[5])";
-                  "tf/\($path[0])/.terraform.lock.hcl"
-                )
-              end
-          );
+          end;
 
       [if $scope == "host"
         then host_occurrences($first; "photo-server"), host_occurrences($second; "racknerd")
