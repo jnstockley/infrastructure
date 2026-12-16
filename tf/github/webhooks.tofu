@@ -12,6 +12,7 @@ resource "github_repository_webhook" "code_scanning_alert" {
     data.github_repository.govee-hassio.name,
     data.github_repository.ha-daybetter-ble-devices.name,
     data.github_repository.ha-govee-ble-devices.name,
+    data.github_repository.infrastructure.name,
     data.github_repository.monopolygo-rewards.name,
     data.github_repository.python-starter.name,
     data.github_repository.secret-santa.name,
