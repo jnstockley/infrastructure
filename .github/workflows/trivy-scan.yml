@@ -44,6 +44,14 @@ jobs:
             timeout: 30
 
     steps:
+      # The installer uses trivy/ as a temporary checkout. Run it before checking out our configuration.
+      - name: Install Trivy CLI
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.77.0
+          path: ${{ runner.temp }}
+          cache: 'false'
+
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -53,6 +61,10 @@ jobs:
           cat > "$RUNNER_TEMP/trivy-checked" <<'TRIVY_CHECKED'
           #!/usr/bin/env bash
           set -euo pipefail
+          if [[ ! -f "${TRIVY_CONFIG:?Trivy config is required}" || ! -r "$TRIVY_CONFIG" ]]; then
+            printf 'Trivy config is missing or unreadable: %s\n' "$TRIVY_CONFIG" >&2
+            exit 1
+          fi
           umask 077
           scan_log=$(mktemp "$RUNNER_TEMP/trivy-log.XXXXXX")
           trap 'rm -f -- "$scan_log"' EXIT
@@ -112,7 +124,7 @@ jobs:
         env:
           TRIVY_CMD: ${{ runner.temp }}/trivy-checked
         with:
-          version: v0.77.0
+          skip-setup-trivy: 'true'
           cache: 'false'
           cache-dir: ${{ runner.temp }}/trivy-cache
           scan-type: fs

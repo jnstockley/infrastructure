@@ -274,6 +274,7 @@ case "$scope" in
     misconfig) group_misconfigurations ;;
     secrets) deduplicate_secrets ;;
     *)
-        echo "Unsupported Trivy report scope: $scope" >&2; exit 2
+        echo "Unsupported Trivy report scope: $scope" >&2
+        exit 2
         ;;
 esac
