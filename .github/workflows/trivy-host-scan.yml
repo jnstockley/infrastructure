@@ -32,6 +32,22 @@ jobs:
         with:
           persist-credentials: false
 
+      # Use the same version of the SSH transport as Docker Deploy.
+      - name: Check out Docker Deploy SSH transport
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: jnstockley/gh-ssh-action
+          ref: v2.0.0b3
+          path: .gh-ssh-action
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v8.3.2
+        with:
+          enable-cache: false
+
+      - name: Install SSH transport dependencies
+        run: uv sync --project .gh-ssh-action --frozen --no-dev
+
       - name: Install WireGuard tools
         run: |
           sudo apt-get update
@@ -50,18 +66,17 @@ jobs:
         env:
           SCAN_HOST: racknerd
         run: &stage_connection |
-          : "${IP_ADDRESS:?Missing SSH address}" "${SSH_KEY:?Missing SSH private key}" "${SSH_KNOWN_HOSTS:?Missing pinned SSH host key}"
+          : "${IP_ADDRESS:?Missing SSH address}" "${SSH_KEY:?Missing SSH private key}"
           umask 077
           connection="$RUNNER_TEMP/trivy-connections/$SCAN_HOST"
           mkdir -p "$connection"
           printf '%s\n' "$IP_ADDRESS" > "$connection/address"
           printf '%s\n' "$SSH_KEY" > "$connection/key"
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$connection/known_hosts"
           if [[ "$SCAN_HOST" == photo-server ]]; then
             : "${VPN_CONFIG:?Missing WireGuard configuration}"
             printf '%s\n' "$VPN_CONFIG" > "$connection/wg0.conf"
           fi
-          printf 'IP_ADDRESS=\nSSH_KEY=\nSSH_KNOWN_HOSTS=\nVPN_CONFIG=\n' >> "$GITHUB_ENV"
+          printf 'IP_ADDRESS=\nSSH_KEY=\nVPN_CONFIG=\n' >> "$GITHUB_ENV"
 
       - name: Fetch photo server connection settings
         uses: Infisical/secrets-action@v1.0.18
@@ -78,32 +93,82 @@ jobs:
         run: *stage_connection
 
       - name: Scan both hosts in parallel
+        env:
+          # Public fingerprints of the servers' ED25519 host keys.
+          RACKNERD_HOST_KEY_FINGERPRINT: SHA256:Gj8xP6m36wqG6j6K4Ot1GA8HfdX4gnc46q5f0OCXpqA
+          PHOTO_SERVER_HOST_KEY_FINGERPRINT: SHA256:XBgp05B6TNb/Dq7lOVEsMqvqzFowfDOrYXuWT50+UdI
         run: |
           umask 077
+          bundle=$(tar -C trivy -czf - compose.yml host-vulnerabilities.yaml | base64 | tr -d '\n')
           remote_scan=$(cat <<'REMOTE_SCAN'
             set -eu
             workdir=$(mktemp -d)
             trap "rm -rf -- \"$workdir\"" EXIT
-            tar -xf - -C "$workdir" compose.yml host-vulnerabilities.yaml
+            printf '%s' "$1" | base64 -d | tar -xzf - -C "$workdir" compose.yml host-vulnerabilities.yaml || exit 20
             cd "$workdir"
-            docker compose --ansi never run --rm --no-deps -T trivy </dev/null
+            docker compose version >/dev/null || exit 21
+            docker compose --ansi never run --rm --no-deps -T trivy </dev/null || exit 22
           REMOTE_SCAN
           )
 
           scan_host() {
-            local host="$1" connection="$RUNNER_TEMP/trivy-connections/$1" scan_log="$RUNNER_TEMP/trivy-$1.log"
-            if ! tar -C trivy -cf - compose.yml host-vulnerabilities.yaml |
-              ssh -F /dev/null -T -i "$connection/key" -o BatchMode=yes -o IdentitiesOnly=yes \
-                -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
-                -o UserKnownHostsFile="$connection/known_hosts" -o ConnectTimeout=15 \
-                -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
-                "jackstockley@$(< "$connection/address")" "$remote_scan" \
-                > "$RUNNER_TEMP/trivy-$host.json" 2> "$scan_log"; then
-              echo "SSH or Docker Compose failed for $host. Check its SSH pin and scanner access."
-              return 1
-            fi
-            if ! awk -F '\t' '$2 == "ERROR" || ($2 == "WARN" && $3 == "[dpkg] Parse error") { exit 1 }' "$scan_log"; then
-              echo "Trivy reported an analysis error for $host. Check its package inventory before retrying."
+            local host="$1" fingerprint="$2" connection="$RUNNER_TEMP/trivy-connections/$1" scan_log="$RUNNER_TEMP/trivy-$1.log"
+            local status
+            # The deploy action prints remote output. Use its transport directly to keep the report private.
+            if uv run --project .gh-ssh-action --no-sync python - \
+                "$(< "$connection/address")" "$fingerprint" "$connection/key" "$remote_scan" "$bundle" \
+                > "$RUNNER_TEMP/trivy-$host.json" 2> "$scan_log" <<'PYTHON'
+          import shlex
+          import sys
+          from pathlib import Path
+
+          from gh_ssh_action.ssh import SshInputs, build_connection_config, execute_ssh_command
+
+          address, fingerprint, key_file, remote_scan, bundle = sys.argv[1:]
+          try:
+              config = build_connection_config(SshInputs(
+                  host=address, username="jackstockley", port=22,
+                  private_key=Path(key_file).read_text(), host_key_fingerprint=fingerprint,
+                  command_timeout=900,
+              )).config
+              result = execute_ssh_command(config, shlex.join(["sh", "-c", remote_scan, "trivy-scan", bundle]))
+          except (OSError, RuntimeError, ValueError) as error:
+              print(error, file=sys.stderr)
+              sys.exit(255)
+          sys.stdout.write(result.stdout)
+          sys.stderr.write(result.stderr)
+          sys.exit(result.exit_code)
+          PYTHON
+            then
+              if ! awk -F '\t' '$2 == "ERROR" || ($2 == "WARN" && $3 == "[dpkg] Parse error") { exit 1 }' "$scan_log"; then
+                echo "$host: Trivy could not read the package inventory." >&2
+                return 1
+              fi
+            else
+              status=$?
+              case "$status" in
+                20) echo "$host: SSH connected, but unpacking the scan configuration failed." ;;
+                21) echo "$host: SSH connected, but Docker Compose is unavailable to the SSH account." ;;
+                22)
+                  if grep -Eqi 'Cannot connect to the Docker daemon|permission denied.*Docker daemon' "$scan_log"; then
+                    echo "$host: Docker Compose cannot access the Docker daemon as the SSH account."
+                  elif grep -Eqi 'bind source path does not exist|invalid mount config' "$scan_log"; then
+                    echo "$host: Docker Compose could not mount a required scan file."
+                  else
+                    echo "$host: Docker Compose started the scan command but could not complete it."
+                  fi
+                  ;;
+                255)
+                  if grep -Eqi 'Host key fingerprint mismatch|Host key verification failed' "$scan_log"; then
+                    echo "$host: The server did not pass SSH host-key verification. Check the verified pin."
+                  elif grep -Eqi 'private key|Authentication failed|Permission denied \(publickey' "$scan_log"; then
+                    echo "$host: SSH key authentication failed for jackstockley. Check SSH_KEY and authorized_keys."
+                  else
+                    echo "$host: SSH could not establish or maintain the connection."
+                  fi
+                  ;;
+                *) echo "$host: The host scan failed with exit status $status." ;;
+              esac >&2
               return 1
             fi
           }
@@ -113,10 +178,10 @@ jobs:
             sudo install -m 600 "$connection/wg0.conf" /etc/wireguard/wg0.conf &&
             sudo wg-quick up wg0 &&
             bash scripts/configure-vpn-dns.sh "$(< "$connection/address")" &&
-            scan_host photo-server
+            scan_host photo-server "$PHOTO_SERVER_HOST_KEY_FINGERPRINT"
           }
 
-          scan_host racknerd &
+          scan_host racknerd "$RACKNERD_HOST_KEY_FINGERPRINT" &
           racknerd_pid=$!
           scan_photo_server &
           photo_server_pid=$!
