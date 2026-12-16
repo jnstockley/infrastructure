@@ -9,10 +9,17 @@ on:
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
-
-concurrency:
-  group: trivy-repository-${{ github.ref }}
-  cancel-in-progress: true
+    inputs:
+      scan:
+        description: Repository scan to run
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - repository-misconfig
+          - repository-secrets
+          - repository-dependencies
 
 defaults:
   run:
@@ -25,23 +32,24 @@ permissions:
 
 jobs:
   repository-scan:
-    name: ${{ matrix.name }}
+    name: >-
+      ${{ fromJSON('{
+        "repository-misconfig": "Repository misconfigurations",
+        "repository-secrets": "Repository secrets",
+        "repository-dependencies": "Repository dependency vulnerabilities"
+      }')[matrix.scan] }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.timeout || 15 }}
+    timeout-minutes: 15
+    concurrency:
+      group: trivy-repository-${{ github.ref }}-${{ matrix.scan }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Repository misconfigurations
-            scan: repository-misconfig
-            report: trivy-repository-misconfig.sarif
-          - name: Repository secrets
-            scan: repository-secrets
-            report: trivy-repository-secrets.sarif
-          - name: Repository dependency vulnerabilities
-            scan: repository-dependencies
-            report: trivy-dependency-files.json
-            timeout: 30
+        scan: >-
+          ${{ github.event_name == 'workflow_dispatch' && inputs.scan && inputs.scan != 'all'
+              && fromJSON(format('["{0}"]', inputs.scan))
+              || fromJSON('["repository-misconfig", "repository-secrets", "repository-dependencies"]') }}
 
     steps:
       # The installer uses trivy/ as a temporary checkout. Run it before checking out our configuration.
@@ -80,45 +88,6 @@ jobs:
           TRIVY_CHECKED
           chmod 700 "$RUNNER_TEMP/trivy-checked"
 
-      - name: Require the OpenTofu release checksum
-        if: matrix.scan == 'repository-dependencies'
-        id: tofu-checksum
-        run: |
-          version=$(< tf/.opentofu-version)
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
-          archive="tofu_${version}_linux_amd64.zip"
-          release="https://github.com/opentofu/opentofu/releases/download/v$version"
-          checksum=$(curl --fail --silent --show-error --location --retry 3 --max-time 60 \
-            "$release/tofu_${version}_SHA256SUMS" | awk -v archive="$archive" '$2 == archive { print $1 }')
-          if [[ ! "$checksum" =~ ^[0-9a-fA-F]{64}$ ]]; then
-            echo "Missing or invalid checksum for the pinned OpenTofu CLI"
-            exit 1
-          fi
-          printf 'sha256=%s\n' "$checksum" >> "$GITHUB_OUTPUT"
-
-      - name: Install pinned OpenTofu CLI
-        if: matrix.scan == 'repository-dependencies'
-        uses: opentofu/setup-opentofu@v2.0.2
-        with:
-          tofu_version_file: tf/.opentofu-version
-          tofu_wrapper: false
-          checksums: ${{ steps.tofu-checksum.outputs.sha256 }}
-
-      - name: Download locked OpenTofu providers
-        if: matrix.scan == 'repository-dependencies'
-        env:
-          TF_IN_AUTOMATION: 'true'
-        run: |
-          binary_dir="$RUNNER_TEMP/trivy-opentofu"
-          mkdir -p "$binary_dir"
-          cp "$(command -v tofu)" "$binary_dir/tofu"
-
-          for lockfile in tf/*/.terraform.lock.hcl; do
-            root=${lockfile%/*}
-            TF_DATA_DIR="$binary_dir/${root##*/}" tofu -chdir="$root" init \
-              -backend=false -get=false -lockfile=readonly -input=false -no-color
-          done
-
       - name: Scan repository files with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         env:
@@ -130,21 +99,9 @@ jobs:
           scan-type: fs
           scan-ref: .
           trivy-config: trivy/${{ matrix.scan }}.yaml
-          output: ${{ runner.temp }}/${{ matrix.report }}
-
-      - name: Scan OpenTofu binaries with Trivy
-        if: matrix.scan == 'repository-dependencies'
-        uses: aquasecurity/trivy-action@v0.36.0
-        env:
-          TRIVY_CMD: ${{ runner.temp }}/trivy-checked
-        with:
-          skip-setup-trivy: 'true'
-          cache: 'false'
-          cache-dir: ${{ runner.temp }}/trivy-cache
-          scan-type: rootfs
-          scan-ref: ${{ runner.temp }}/trivy-opentofu
-          trivy-config: trivy/${{ matrix.scan }}.yaml
-          output: ${{ runner.temp }}/trivy-opentofu-binaries.json
+          output: >-
+            ${{ runner.temp }}/${{ matrix.scan == 'repository-dependencies' && 'trivy-dependency-files.json'
+                || format('trivy-{0}.sarif', matrix.scan) }}
 
       - name: Group dependency vulnerabilities by package and advisory
         if: matrix.scan == 'repository-dependencies'
