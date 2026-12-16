@@ -3,140 +3,144 @@ name: Trivy Linux Host Scanning
 
 on:
   schedule:
-    - cron: '0 7 * * 1'
+    - cron: '23 7 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: trivy-production-hosts
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+  id-token: write
+
 jobs:
-  host-scan-racknerd:
-    name: Host Scan - Racknerd
+  host-vulnerabilities:
+    name: Installed host packages
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: racknerd
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-      id-token: write  # Required for OIDC authentication
-
+    timeout-minutes: 40
+    environment: security
     steps:
-      - name: Step 1 - Fetch secrets from Infisical
-        uses: Infisical/secrets-action@v1.0.18
+      - uses: actions/checkout@v7.0.1
         with:
-          method: "oidc"
-          identity-id: "560c0540-b603-4725-a149-e1270a08a6db"
-          domain: "https://secrets.jstockley.com"
-          project-slug: "infrastructure"
-          env-slug: "racknerd"
+          persist-credentials: false
 
-      - name: Step 2 - Run Trivy on Racknerd
-        uses: jnstockley/gh-ssh-action@v1.2.37
-        with:
-          host: ${{ env.IP_ADDRESS }}
-          username: jackstockley
-          private_key: ${{ env.SSH_KEY }}
-          command: cd ~/infrastructure/trivy && git reset --hard origin/main && git pull && docker compose up
-
-      - name: Step 3 - Copy SARIF results from Racknerd and delete remote copy
-        env:
-          SSH_KEY: ${{ env.SSH_KEY }}
-          SSH_HOST: ${{ env.IP_ADDRESS }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          printf 'StrictHostKeyChecking no\nUserKnownHostsFile /dev/null\n' > ~/.ssh/config
-          scp jackstockley@"$SSH_HOST":~/infrastructure/trivy/trivy-results.sarif trivy-results.sarif
-          ssh jackstockley@"$SSH_HOST" "rm -f ~/infrastructure/trivy/trivy-results.sarif"
-          rm -f ~/.ssh/id_rsa
-
-      - name: Step 4 - Tag SARIF results
-        run: |
-          jq '
-            .runs |= map(
-              .tool.driver.name = "trivy-host" |
-              if .tool.driver.rules then
-                .tool.driver.rules |= map(
-                  .properties.tags = ((.properties.tags // []) + ["host", "racknerd"])
-                )
-              else . end
-            )
-          ' trivy-results.sarif > trivy-tagged.sarif && mv trivy-tagged.sarif trivy-results.sarif
-
-      - name: Step 5 - Upload Trivy host scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4
-        if: always()
-        with:
-          sarif_file: 'trivy-results.sarif'
-          category: 'racknerd'
-
-  host-scan-photo-server:
-    name: Host Scan - Photo Server
-    runs-on: ubuntu-latest
-    environment: photo-server
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-      id-token: write  # Required for OIDC authentication
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Step 1 - Fetch secrets from Infisical
-        uses: Infisical/secrets-action@v1.0.18
-        with:
-          method: "oidc"
-          identity-id: "560c0540-b603-4725-a149-e1270a08a6db"
-          domain: "https://secrets.jstockley.com"
-          project-slug: "infrastructure"
-          env-slug: "photo-server"
-
-      - name: Step 2 - WireGuard Connection
+      - name: Install WireGuard tools
         run: |
           sudo apt-get update
           sudo apt-get install -y wireguard resolvconf
-          echo "${{ env.VPN_CONFIG }}" > wg0.conf
-          sudo chmod 600 wg0.conf
-          sudo cp wg0.conf /etc/wireguard/
-          sudo wg-quick up wg0
-          bash scripts/configure-vpn-dns.sh "$IP_ADDRESS"
 
-      - name: Step 3 - Run Trivy on Photo Server
-        uses: jnstockley/gh-ssh-action@v1.2.37
+      - name: Fetch Racknerd connection settings
+        uses: Infisical/secrets-action@v1.0.18
         with:
-          host: ${{ env.IP_ADDRESS }}
-          username: jackstockley
-          private_key: ${{ env.SSH_KEY }}
-          command: cd ~/infrastructure/trivy && git reset --hard origin/main && git pull && docker compose up
+          method: oidc
+          identity-id: 560c0540-b603-4725-a149-e1270a08a6db
+          domain: https://secrets.jstockley.com
+          project-slug: infrastructure
+          env-slug: racknerd
 
-      - name: Step 4 - Copy SARIF results from Photo Server and delete remote copy
+      - name: Stage Racknerd connection settings
         env:
-          SSH_KEY: ${{ env.SSH_KEY }}
-          SSH_HOST: ${{ env.IP_ADDRESS }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          printf 'StrictHostKeyChecking no\nUserKnownHostsFile /dev/null\n' > ~/.ssh/config
-          scp jackstockley@"$SSH_HOST":~/infrastructure/trivy/trivy-results.sarif trivy-results.sarif
-          ssh jackstockley@"$SSH_HOST" "rm -f ~/infrastructure/trivy/trivy-results.sarif"
-          rm -f ~/.ssh/id_rsa
+          SCAN_HOST: racknerd
+        run: &stage_connection |
+          : "${IP_ADDRESS:?Missing SSH address}" "${SSH_KEY:?Missing SSH private key}" "${SSH_KNOWN_HOSTS:?Missing pinned SSH host key}"
+          umask 077
+          connection="$RUNNER_TEMP/trivy-connections/$SCAN_HOST"
+          mkdir -p "$connection"
+          printf '%s\n' "$IP_ADDRESS" > "$connection/address"
+          printf '%s\n' "$SSH_KEY" > "$connection/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$connection/known_hosts"
+          if [[ "$SCAN_HOST" == photo-server ]]; then
+            : "${VPN_CONFIG:?Missing WireGuard configuration}"
+            printf '%s\n' "$VPN_CONFIG" > "$connection/wg0.conf"
+          fi
+          printf 'IP_ADDRESS=\nSSH_KEY=\nSSH_KNOWN_HOSTS=\nVPN_CONFIG=\n' >> "$GITHUB_ENV"
 
-      - name: Step 5 - Tag SARIF results
-        run: |
-          jq '
-            .runs |= map(
-              .tool.driver.name = "trivy-host" |
-              if .tool.driver.rules then
-                .tool.driver.rules |= map(
-                  .properties.tags = ((.properties.tags // []) + ["host", "photo-server"])
-                )
-              else . end
-            )
-          ' trivy-results.sarif > trivy-tagged.sarif && mv trivy-tagged.sarif trivy-results.sarif
-      - name: Step 5 - Upload Trivy host scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4
-        if: always()
+      - name: Fetch photo server connection settings
+        uses: Infisical/secrets-action@v1.0.18
         with:
-          sarif_file: 'trivy-results.sarif'
-          category: 'photo-server'
+          method: oidc
+          identity-id: 560c0540-b603-4725-a149-e1270a08a6db
+          domain: https://secrets.jstockley.com
+          project-slug: infrastructure
+          env-slug: photo-server
+
+      - name: Stage photo server connection settings
+        env:
+          SCAN_HOST: photo-server
+        run: *stage_connection
+
+      - name: Scan both hosts in parallel
+        run: |
+          umask 077
+          remote_scan=$(cat <<'REMOTE_SCAN'
+            set -eu
+            workdir=$(mktemp -d)
+            trap "rm -rf -- \"$workdir\"" EXIT
+            tar -xf - -C "$workdir" compose.yml host-vulnerabilities.yaml
+            cd "$workdir"
+            docker compose --ansi never run --rm --no-deps -T trivy </dev/null
+          REMOTE_SCAN
+          )
+
+          scan_host() {
+            local host="$1" connection="$RUNNER_TEMP/trivy-connections/$1" scan_log="$RUNNER_TEMP/trivy-$1.log"
+            if ! tar -C trivy -cf - compose.yml host-vulnerabilities.yaml |
+              ssh -F /dev/null -T -i "$connection/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+                -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
+                -o UserKnownHostsFile="$connection/known_hosts" -o ConnectTimeout=15 \
+                -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+                "jackstockley@$(< "$connection/address")" "$remote_scan" \
+                > "$RUNNER_TEMP/trivy-$host.json" 2> "$scan_log"; then
+              echo "SSH or Docker Compose failed for $host. Check its SSH pin and scanner access."
+              return 1
+            fi
+            if ! awk -F '\t' '$2 == "ERROR" || ($2 == "WARN" && $3 == "[dpkg] Parse error") { exit 1 }' "$scan_log"; then
+              echo "Trivy reported an analysis error for $host. Check its package inventory before retrying."
+              return 1
+            fi
+          }
+
+          scan_photo_server() {
+            local connection="$RUNNER_TEMP/trivy-connections/photo-server"
+            sudo install -m 600 "$connection/wg0.conf" /etc/wireguard/wg0.conf &&
+            sudo wg-quick up wg0 &&
+            bash scripts/configure-vpn-dns.sh "$(< "$connection/address")" &&
+            scan_host photo-server
+          }
+
+          scan_host racknerd &
+          racknerd_pid=$!
+          scan_photo_server &
+          photo_server_pid=$!
+          status=0
+          wait "$racknerd_pid" || status=1
+          wait "$photo_server_pid" || status=1
+          exit "$status"
+
+      - name: Remove host connection settings
+        if: always()
+        run: |
+          rm -rf -- "$RUNNER_TEMP/trivy-connections"
+          if sudo test -f /etc/wireguard/wg0.conf; then
+            if sudo wg show wg0 >/dev/null 2>&1; then
+              sudo wg-quick down wg0
+            fi
+            sudo rm -f -- /etc/wireguard/wg0.conf
+          fi
+
+      - name: Group vulnerabilities by package and advisory
+        run: bash scripts/group-trivy-results.sh host "$RUNNER_TEMP"
+
+      - name: Publish complete host results to GitHub Code scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/trivy-host-vulnerabilities.sarif
+          category: trivy-host-vulnerabilities

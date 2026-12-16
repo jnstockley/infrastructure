@@ -7,245 +7,148 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 6 * * 1'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
+concurrency:
+  group: trivy-repository-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
 jobs:
-  changes:
-    name: "Detect changed paths"
+  repository-scan:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    outputs:
-      docker: ${{ steps.filter.outputs.docker }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+    timeout-minutes: ${{ matrix.timeout || 15 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Repository misconfigurations
+            scan: repository-misconfig
+            report: trivy-repository-misconfig.sarif
+          - name: Repository secrets
+            scan: repository-secrets
+            report: trivy-repository-secrets.sarif
+          - name: Repository dependency vulnerabilities
+            scan: repository-dependencies
+            report: trivy-dependency-files.json
+            timeout: 30
 
-      - name: Check for changes in docker/
-        id: filter
-        uses: dorny/paths-filter@v4
+    steps:
+      - uses: actions/checkout@v7.0.1
         with:
-          filters: |
-            docker:
-              - 'docker/**'
+          persist-credentials: false
 
-  trivy-fs-scan:
-    name: "Trivy · Filesystem (Deps, Secrets, Misconfig)"
-    runs-on: ubuntu-latest
+      - name: Prepare Trivy analysis error check
+        run: |
+          cat > "$RUNNER_TEMP/trivy-checked" <<'TRIVY_CHECKED'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          umask 077
+          scan_log=$(mktemp "$RUNNER_TEMP/trivy-log.XXXXXX")
+          trap 'rm -f -- "$scan_log"' EXIT
+          if ! trivy "$@" 2> "$scan_log"; then
+            echo 'Trivy scan failed. Run the scan locally for diagnostics.' >&2
+            exit 1
+          fi
+          # The misconfiguration config intentionally uses the embedded checks.
+          if ! awk -F '\t' '$2 == "ERROR" && $3 != "[misconfig] Falling back to embedded checks" { exit 1 }' "$scan_log"; then
+            echo 'Trivy reported an analysis error. Run the scan locally for diagnostics.' >&2
+            exit 1
+          fi
+          TRIVY_CHECKED
+          chmod 700 "$RUNNER_TEMP/trivy-checked"
 
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
+      - name: Require the OpenTofu release checksum
+        if: matrix.scan == 'repository-dependencies'
+        id: tofu-checksum
+        run: |
+          version=$(< tf/.opentofu-version)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          archive="tofu_${version}_linux_amd64.zip"
+          release="https://github.com/opentofu/opentofu/releases/download/v$version"
+          checksum=$(curl --fail --silent --show-error --location --retry 3 --max-time 60 \
+            "$release/tofu_${version}_SHA256SUMS" | awk -v archive="$archive" '$2 == archive { print $1 }')
+          if [[ ! "$checksum" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo "Missing or invalid checksum for the pinned OpenTofu CLI"
+            exit 1
+          fi
+          printf 'sha256=%s\n' "$checksum" >> "$GITHUB_OUTPUT"
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - name: Install pinned OpenTofu CLI
+        if: matrix.scan == 'repository-dependencies'
+        uses: opentofu/setup-opentofu@v2.0.2
+        with:
+          tofu_version_file: tf/.opentofu-version
+          tofu_wrapper: false
+          checksums: ${{ steps.tofu-checksum.outputs.sha256 }}
 
-      # The trivy-action automatically caches the Trivy vulnerability DB
-      # between runs, which saves 30–60 seconds on repeat scans.
-      - name: Run Trivy filesystem scan
+      - name: Download locked OpenTofu providers
+        if: matrix.scan == 'repository-dependencies'
+        env:
+          TF_IN_AUTOMATION: 'true'
+        run: |
+          binary_dir="$RUNNER_TEMP/trivy-opentofu"
+          mkdir -p "$binary_dir"
+          cp "$(command -v tofu)" "$binary_dir/tofu"
+
+          for lockfile in tf/*/.terraform.lock.hcl; do
+            root=${lockfile%/*}
+            TF_DATA_DIR="$binary_dir/${root##*/}" tofu -chdir="$root" init \
+              -backend=false -get=false -lockfile=readonly -input=false -no-color
+          done
+
+      - name: Scan repository files with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_CMD: ${{ runner.temp }}/trivy-checked
         with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          scanners: 'vuln,secret,misconfig'
-          format: 'sarif'
-          output: 'trivy-fs-results.sarif'
-          severity: 'CRITICAL,HIGH'
-          ignore-unfixed: true
-          trivy-config: 'trivy/trivy.yaml'
+          version: v0.77.0
+          cache: 'false'
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          scan-type: fs
+          scan-ref: .
+          trivy-config: trivy/${{ matrix.scan }}.yaml
+          output: ${{ runner.temp }}/${{ matrix.report }}
 
-      - name: Upload filesystem scan results to GitHub Security tab
-        if: always()
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: 'trivy-fs-results.sarif'
-          category: 'trivy-filesystem'
-
-  trivy-docker-images:
-    name: "Trivy · Docker Image CVE Scanning"
-    needs: changes
-    if: >
-      github.event_name == 'schedule' ||
-      github.event_name == 'workflow_dispatch' ||
-      needs.changes.outputs.docker == 'true'
-    environment: security
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-      id-token: write  # required for OIDC authentication with Infisical
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@v0.3.1
-        with:
-          cache: true
-
-      # Extract every unique `image:` value from docker-compose files.
-      # Filters out lines with shell variable interpolation (${VAR}) because
-      # those can't be resolved in CI without the full runtime environment.
-      - name: Extract Docker image list from compose files
-        id: extract
-        run: |
-          IMAGE_LIST=$(
-            grep -rh "^\s*image:" docker/ 2>/dev/null \
-              | sed "s/.*image:[[:space:]]*//" \
-              | tr -d "\"'" \
-              | sed 's/[[:space:]]*$//' \
-              | grep -v '^\$' \
-              | grep -v '^\${' \
-              | sort -u
-          )
-
-          if [ -z "$IMAGE_LIST" ]; then
-            echo "::warning::No static image references found in docker/. " \
-                 "Images using \${VARIABLE} syntax cannot be scanned in CI."
-            exit 0
-          fi
-
-          echo "Images to scan:"
-          printf '%s\n' "$IMAGE_LIST"
-          printf '%s\n' "$IMAGE_LIST" > /tmp/images.txt
-
-      - name: Fetch secrets from Infisical
-        uses: Infisical/secrets-action@v1.0.18
-        with:
-          method: "oidc"
-          identity-id: '560c0540-b603-4725-a149-e1270a08a6db'
-          domain: "https://secrets.jstockley.com"
-          project-slug: ${{ github.event.repository.name }}
-          env-slug: "security"
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v4
-        with:
-          username: ${{ env.DOCKER_USERNAME }}
-          password: ${{ env.DOCKER_PASSWORD }}
-
-      - name: Log in to Docker Hardened Hub
-        uses: docker/login-action@v4
-        with:
-          registry: dhi.io
-          username: ${{ env.DOCKER_USERNAME }}
-          password: ${{ env.DOCKER_PASSWORD }}
-
-      - name: Log in to the GitHub Container registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      # Scan each image individually and write a per-image SARIF file.
-      # --exit-code 0 means the step never fails due to findings alone;
-      # the SARIF upload is what surfaces the results in the Security tab.
-      - name: Scan each Docker image
-        run: |
-          mkdir -p sarif-results
-
-          if [ ! -f /tmp/images.txt ]; then
-            echo "No images.txt found — skipping image scans."
-            exit 0
-          fi
-
-          while IFS= read -r image; do
-            [ -z "$image" ] && continue
-            safe_name=$(printf '%s' "$image" | tr '/:.@' '----' | tr -cd '[:alnum:]-_')
-            echo "::group::Scanning image: $image"
-            trivy image \
-              --format sarif \
-              --output "sarif-results/${safe_name}.sarif" \
-              --severity CRITICAL,HIGH \
-              --ignore-unfixed \
-              --scanners vuln \
-              --exit-code 0 \
-              "$image"
-            echo "::endgroup::"
-          done < /tmp/images.txt
-
-      - name: Combine SARIF files into one
-        if: always()
-        run: |
-          mkdir -p sarif-results
-
-          if [ -z "$(ls -A sarif-results/*.sarif 2>/dev/null)" ]; then
-            # No images were scanned — write an empty SARIF so GitHub
-            # reconciles and auto-closes any previously open alerts
-            echo "No SARIF files found — writing empty SARIF for reconciliation."
-            cat > combined.sarif << 'EOF'
-          {
-            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-            "version": "2.1.0",
-            "runs": [{
-              "tool": { "driver": { "name": "trivy", "rules": [] } },
-              "results": []
-            }]
-          }
-          EOF
-          else
-            # Merge all per-image SARIF files into a single run.
-            # Rules are deduplicated by ID (same CVE can appear across images).
-            # Results from all images are concatenated into one results array.
-            jq -s '{
-              "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
-              "version": "2.1.0",
-              "runs": [{
-                "tool": {
-                  "driver": {
-                    "name": "trivy",
-                    "informationUri": "https://trivy.dev",
-                    "rules": ([ .[].runs[].tool.driver.rules // [] ] | add // [] | unique_by(.id))
-                  }
-                },
-                "results": [ .[].runs[].results // [] | .[] ]
-              }]
-            }' sarif-results/*.sarif > combined.sarif
-          fi
-
-          echo "Combined SARIF stats:"
-          jq '{rules: .runs[0].tool.driver.rules | length, results: .runs[0].results | length}' combined.sarif
-
-      - name: Upload combined SARIF to GitHub Security tab
-        if: always()
-        uses: github/codeql-action/upload-sarif@v4
-        with:
-          sarif_file: combined.sarif
-          category: trivy-docker-images
-
-  trivy-terraform:
-    name: "Trivy · Terraform IaC Misconfiguration Scan"
-    runs-on: ubuntu-latest
-
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Run Trivy config scan on Terraform
+      - name: Scan OpenTofu binaries with Trivy
+        if: matrix.scan == 'repository-dependencies'
         uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_CMD: ${{ runner.temp }}/trivy-checked
         with:
-          scan-type: 'config'
-          scan-ref: 'tf/'
-          format: 'sarif'
-          output: 'trivy-terraform-results.sarif'
-          severity: 'CRITICAL,HIGH'
-          hide-progress: true
-          trivy-config: 'trivy/trivy.yaml'
-          ignore-unfixed: true
+          skip-setup-trivy: 'true'
+          cache: 'false'
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          scan-type: rootfs
+          scan-ref: ${{ runner.temp }}/trivy-opentofu
+          trivy-config: trivy/${{ matrix.scan }}.yaml
+          output: ${{ runner.temp }}/trivy-opentofu-binaries.json
 
-      - name: Upload Terraform scan results to GitHub Security tab
-        if: always()
+      - name: Group dependency vulnerabilities by package and advisory
+        if: matrix.scan == 'repository-dependencies'
+        run: bash scripts/group-trivy-results.sh dependencies "$RUNNER_TEMP"
+
+      - name: Group repository misconfigurations by rule
+        if: matrix.scan == 'repository-misconfig'
+        run: bash scripts/group-trivy-results.sh misconfig "$RUNNER_TEMP"
+
+      - name: Deduplicate repository secret occurrences
+        if: matrix.scan == 'repository-secrets'
+        run: bash scripts/group-trivy-results.sh secrets "$RUNNER_TEMP"
+
+      - name: Publish repository results to GitHub Code scanning
+        if: github.ref == 'refs/heads/main'
         uses: github/codeql-action/upload-sarif@v4
         with:
-          sarif_file: 'trivy-terraform-results.sarif'
-          category: 'trivy-terraform'
+          sarif_file: ${{ runner.temp }}/trivy-${{ matrix.scan }}.sarif
+          category: trivy-${{ matrix.scan }}

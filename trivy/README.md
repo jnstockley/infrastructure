@@ -1,68 +1,70 @@
-# Security scanning
+# Trivy scanning
 
-[Repository overview](../README.md) · [Automation guide](../.github/README.md)
+GitHub Actions publishes Trivy results for `main` under **Security and quality
+→ Code scanning**. Pull requests run the repository scans and report their
+workflow status. Each scanner reads its own YAML configuration.
+Repository misconfiguration and secret scans report all severities.
+Host and dependency vulnerability scans report HIGH and CRITICAL findings
+with an available fix.
 
-Trivy scans repository files, container images, and selected Linux hosts.
-GitHub Actions uploads SARIF reports to the repository's Security view.
-The scan definitions and explicit command-line flags determine coverage;
-a successful job alone does not mean there are no findings.
-
-## Scan surfaces
-
-| Surface | Configuration | Execution and output |
+| Scan | Configuration | Alert identity |
 | --- | --- | --- |
-| Repository filesystem | [trivy.yaml](trivy.yaml), [trivy-scan.yml](../.github/workflows/trivy-scan.yml) | Dependencies, secrets, and misconfiguration; filesystem SARIF |
-| Container images | Image extraction and scan loop in `trivy-scan.yml` | Unique static `image:` references under `docker/`; merged image SARIF |
-| OpenTofu/IaC | Terraform job in `trivy-scan.yml` | Configuration scan of `tf/`; separate IaC SARIF category |
-| Host filesystem | [compose.yml](compose.yml), [trivy-host-scan.yml](../.github/workflows/trivy-host-scan.yml) | Racknerd and photo server root filesystem; retrieved and tagged SARIF |
+| Repository misconfigurations | [repository-misconfig.yaml](repository-misconfig.yaml) | One alert per rule, with links to affected files and lines |
+| Repository secrets | [repository-secrets.yaml](repository-secrets.yaml) | One alert per detected occurrence, with Trivy's masked match |
+| Repository dependencies | [repository-dependencies.yaml](repository-dependencies.yaml) | One alert per package and advisory across dependency files and OpenTofu binaries |
+| Installed host packages | [host-vulnerabilities.yaml](host-vulnerabilities.yaml) | One alert per package and advisory across the photo server and Racknerd |
 
-Repository/image workflows run on PRs and pushes to `main`, Mondays at
-06:00 UTC, and manual dispatch. The image job additionally requires a
-Docker path change unless the event is scheduled/manual. Host scans run
-Mondays at 07:00 UTC or manually; Synology is not included.
+The repository workflow runs Trivy Action against the checked-out tree.
+Misconfiguration coverage uses Trivy's bundled checks for supported IaC
+and Dockerfiles.
+Docker Compose has no built-in Trivy misconfiguration checks. The secret
+scanner covers the current tree, including Markdown, examples, and tests.
+GitHub's native secret scanning provides
+separate history scanning where enabled.
 
-## Filters and limits
+Dependency scanning includes development and transitive Python packages from
+`uv.lock` and other dependency files supported by Trivy. CI installs the
+version in `tf/.opentofu-version` and downloads the Linux providers pinned
+in each root's `.terraform.lock.hcl`. Trivy checks the Go modules and Go
+standard library identified in those binaries. Provider and CLI advisories
+depend on whether Trivy can identify the component version in the binary
+and match it to an advisory. The job skips backend initialization and scans
+the provider binaries without executing them.
 
-[trivy.yaml](trivy.yaml) enables vulnerability, secret, and misconfiguration
-scanners and excludes `.git`, `.github`, virtual environments, Python
-caches, `node_modules`, `.cache`, `docs`, and `tests`. Vulnerability settings
-ignore unfixed issues and select high/critical severity. Misconfiguration
-settings list all severities, while workflow invocations explicitly request
-high/critical. Review both sources when assessing what a run reports.
+The [host workflow](../.github/workflows/trivy-host-scan.yml) runs both Debian
+package scans in parallel using the one-shot [Compose service](compose.yml).
+The Trivy container receives read-only access to `/etc/debian_version` and
+`/var/lib/dpkg/status`. Each scan refreshes the vulnerability database.
 
-Image extraction scans static image references and skips leading variable
-expressions. Images supplied only by runtime interpolation are not covered
-by that extraction. The image loop uses `--exit-code 0`, so findings appear
-in reports without failing that step solely because vulnerabilities exist.
-Registry credentials come from Infisical and GitHub authentication.
+## Host connection setup
 
-Host Compose scanning mounts `/` read-only at `/app` and this directory
-writable at `/report`. It scans vulnerabilities/misconfiguration, skips
-`var/lib/docker/`, `run/`, and `tmp/`, requests high/critical severity, and
-ignores unfixed vulnerabilities. It does not load `trivy.yaml` explicitly
-and does not enable the secret scanner in its command. The output is
-`trivy-results.sarif` in this directory; CI copies and deletes that remote
-report, tags results, and uploads it.
+The job uses the GitHub `security` environment and the existing infrastructure
+Infisical OIDC identity. Keep the `security` environment restricted to the
+protected `main` branch. Each Infisical host environment (`racknerd` and
+`photo-server`) needs `IP_ADDRESS`, `SSH_KEY`, and `SSH_KNOWN_HOSTS`.
+The photo server also needs `VPN_CONFIG`.
 
-## Run the host scan deliberately
+Set `SSH_KNOWN_HOSTS` to an OpenSSH known-hosts entry for the exact
+`IP_ADDRESS` value. Verify the server's public host key through a trusted
+console before adding or rotating the pin. The SSH account needs permission
+to use Docker Compose, and the hosts need access to the Trivy image and
+database registries.
 
-Run from `trivy/` on the intended Linux host with Docker and filesystem
-access available:
+## Alert reconciliation
 
-```bash
-docker compose config --quiet
-docker compose run --rm trivy
-```
+The host job publishes one report only after both hosts return valid package
+inventories. Scan errors leave the previous GitHub results in place, including
+IaC parse errors that Trivy can log without returning a failure exit code.
+A host vulnerability remains in the report while either host has a finding
+that meets the reporting filters. The misconfiguration scan likewise keeps
+a rule present while any reported occurrence remains. A complete scan with
+zero reportable findings can close the category's prior alerts.
 
-This scans the host, not just the repository, and writes a report. Review
-results before sharing them because paths and findings can describe host
-configuration. The [KICS helper](../scripts/security.sh) is a separate
-repository scan with its own exclusions.
+Dependency alerts remain open while any occurrence meets the reporting
+filters in a dependency file, the OpenTofu CLI, or a provider. If a required
+inventory fails, the dependency job leaves its previous GitHub results in
+place.
 
-Review actionable findings before merging; distinguish remediation,
-accepted exceptions, and scan failures. Changing an exclusion changes
-coverage and must be documented with its reason.
-
-**Maintenance:** update this scope map, schedules, flags, exclusions, report
-paths, and automation links with every relevant change. Follow
-[the required checklist](../docs/documentation.md).
+GitHub tracks each SARIF category independently. If the old Trivy categories
+have existing analyses, verify the replacement reports on `main` before
+retiring the obsolete analyses through GitHub's code scanning settings.

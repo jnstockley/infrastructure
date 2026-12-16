@@ -1,0 +1,21 @@
+---
+format: sarif
+timeout: 10m
+
+rego:
+  skip-check-update: true
+  error-limit: 0
+
+scan:
+  scanners:
+    - misconfig
+  skip-dirs:
+    - '**/.git'
+    - '**/.terraform'
+    - '**/.venv'
+    - '**/node_modules'
+    - '**/.cache'
+
+misconfiguration:
+  terraform:
+    exclude-downloaded-modules: true
