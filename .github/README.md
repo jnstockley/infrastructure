@@ -15,8 +15,8 @@ environments, and credentials.
 | [Docker compatibility](workflows/docker-compatibility.yml) | PRs to `beta` changing Racknerd/photo server `compose.yml` | Selects changed files, installs Python dependencies, and runs image smoke checks |
 | [Legacy Docker deploy](workflows/deploy.yml) | Closed PRs to `main` matching those hosts' `compose.yml` | Finds changed stacks and recreates them over SSH |
 | [Remote OpenTofu State](workflows/tf-state.yml) | PRs and pushes touching OpenTofu or eligible Docker paths | Validates and reconciles provider roots, including Arcane |
-| [Trivy repository/images](workflows/trivy-scan.yml) | PRs/pushes to `main`, Monday 06:00 UTC, or manual dispatch | Repository filesystem, IaC, and conditionally Docker image scans |
-| [Trivy hosts](workflows/trivy-host-scan.yml) | Monday 07:00 UTC or manual dispatch | Runs host filesystem scans on Racknerd and photo server and retrieves SARIF |
+| [Trivy repository](workflows/trivy-scan.yml) | PRs/pushes to `main`, daily 06:17 UTC, or manual dispatch | Scans misconfigurations, secrets, dependency files, and pinned OpenTofu binaries |
+| [Trivy hosts](workflows/trivy-host-scan.yml) | Daily 07:23 UTC or manual dispatch on `main` | Scans installed Debian packages on Racknerd and the photo server |
 
 The lint workflow retains a `nix/**` filter and Nix lint job, although this
 checkout has no `nix/` directory. Local [lint.sh](../scripts/lint.sh) does
@@ -55,10 +55,8 @@ cutover. See the
 
 ## Security reports and dependency updates
 
-See [the scanning guide](../trivy/README.md) for scan scope, exclusions,
-image filtering, and report limitations. The image job runs when Docker
-paths change or on scheduled/manual runs. It extracts static image strings
-across `docker/`, scans unique references, and combines SARIF reports.
+See [the scanning guide](../trivy/README.md) for scanner scope, host
+connection settings, and GitHub alert reconciliation.
 
 [Renovate configuration](renovate.json) targets `beta`, enables weekly
 lockfile maintenance, and includes a custom manager for `.opentofu-version`.
