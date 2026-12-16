@@ -39,14 +39,14 @@ The Trivy container receives read-only access to `/etc/debian_version` and
 The job uses the GitHub `security` environment and the existing infrastructure
 Infisical OIDC identity. Keep the `security` environment restricted to the
 protected `main` branch. Each Infisical host environment (`racknerd` and
-`photo-server`) needs `IP_ADDRESS`, `SSH_KEY`, and `SSH_KNOWN_HOSTS`.
+`photo-server`) needs `IP_ADDRESS` and `SSH_KEY`, as in Docker Deploy.
 The photo server also needs `VPN_CONFIG`.
 
-Set `SSH_KNOWN_HOSTS` to an OpenSSH known-hosts entry for the exact
-`IP_ADDRESS` value. Verify the server's public host key through a trusted
-console before adding or rotating the pin. The SSH account needs permission
-to use Docker Compose, and the hosts need access to the Trivy image and
-database registries.
+The [host workflow](../.github/workflows/trivy-host-scan.yml) pins each
+server's public SSH host-key fingerprint. When rotating a host key, verify
+the new fingerprint through the server's trusted console before updating
+the workflow. The SSH account needs permission to use Docker Compose, and
+the hosts need access to the Trivy image and database registries.
 
 ## Alert reconciliation
 
