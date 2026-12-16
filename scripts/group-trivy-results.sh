@@ -155,6 +155,7 @@ group_vulnerabilities() {
             end) as $id
           | .group.instances as $instances
           | ($instances | map(.text) | join("\n")) as $details
+          | (if $scope == "host" then host_message($vulnerability; $instances; $title) else null end) as $host_message
           | {
               rule: ({
                 id: $id,
@@ -168,7 +169,13 @@ group_vulnerabilities() {
                   "security-severity": (if $vulnerability.Severity == "CRITICAL" then "9.5" else "8.0" end)
                 }
               }
-              + (if $vulnerability.Description then {help: {text: $vulnerability.Description}} else {} end)
+              + (if $scope == "host" then {
+                  help: ($host_message | map_values(
+                    if ($vulnerability.Description // "") != "" then . + "\n\n" + $vulnerability.Description
+                    else .
+                    end
+                  ))
+                } elif $vulnerability.Description then {help: {text: $vulnerability.Description}} else {} end)
               + (if $vulnerability.PrimaryURL then {helpUri: $vulnerability.PrimaryURL} else {} end)),
               result: ({
                 ruleId: $id,
@@ -177,7 +184,7 @@ group_vulnerabilities() {
                 locations: [{physicalLocation: {artifactLocation: {uri: $anchor}}}],
                 partialFingerprints: {primaryLocationLineHash: "\(.hash[:16]):1"}
               } + if $scope == "host" then {
-                message: host_message($vulnerability; $instances; $title)
+                message: $host_message
               } else {
                 message: {
                   text: "\($title)\n\n\($details)",
