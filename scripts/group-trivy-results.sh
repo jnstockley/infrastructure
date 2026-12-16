@@ -60,7 +60,12 @@ group_vulnerabilities() {
             | {
                 key: [$type, .PkgName, .VulnerabilityID],
                 advisory: $advisory,
-                instance: {text: "\($component): \(.PkgName)\(if $arch then " (\($arch))" else "" end) \(.InstalledVersion); fixed in \(.FixedVersion)"}
+                instance: {
+                  host: $component,
+                  architecture: $arch,
+                  installed: .InstalledVersion,
+                  fixed: .FixedVersion
+                }
               }
           else
             ([(.PkgIdentifier.PURL // "") | match("^pkg:[^/?#]+/[^@?#]+") | .string][0]
@@ -97,14 +102,44 @@ group_vulnerabilities() {
       | {
           key: .[0].key,
           advisory: (map(.advisory | select(.Severity == "CRITICAL"))[0] // .[0].advisory),
-          instances: (map(.instance) | unique_by(.text))
+          instances: (map(.instance) |
+            if $scope == "host" then unique_by([.host, .architecture, .installed, .fixed])
+            else unique_by(.text)
+            end)
         }
       | (.key | tojson), "\u0000", tojson, "\u0000"
     ' | fingerprint_groups >"$workdir/groups.jsonl"
 
+    # The config file anchors the alert without a source line. CodeQL otherwise
+    # hashes that line and warns when it differs from the stable group fingerprint.
     jq -s --arg scope "$scope" '
       def uri: split("/") | map(@uri) | join("/");
       def escape_link: gsub("\\["; "\\[") | gsub("\\]"; "\\]");
+
+      def host_message($vulnerability; $instances; $title):
+        ($vulnerability.PrimaryURL // "") as $link
+        | {
+            text: ([
+              $title,
+              "Severity \($vulnerability.Severity)",
+              "",
+              "Affected installations",
+              ($instances[] |
+                "\(.host)\(if .architecture then " (\(.architecture))" else "" end) | Installed version \(.installed) | Fixed version \(.fixed)")
+            ] + (if $link == "" then [] else ["", $link] end) | join("\n")),
+            markdown: ([
+              "**Package** \($vulnerability.PkgName)",
+              "",
+              "**Vulnerability** \($vulnerability.VulnerabilityID)",
+              "",
+              "**Severity** \($vulnerability.Severity)",
+              "",
+              "| Affected host | Architecture | Installed version | Fixed version |",
+              "| --- | --- | --- | --- |",
+              ($instances[] | [.host, (.architecture // "—"), .installed, .fixed]
+                | map(gsub("[|]"; "\\|")) | "| \(join(" | ")) |")
+            ] + (if $link == "" then [] else ["", "[View advisory \($vulnerability.VulnerabilityID)](<\($link)>)"] end) | join("\n"))
+          };
 
       (if $scope == "host" then "Trivy host vulnerabilities" else "Trivy repository dependencies" end) as $tool
       | (if $scope == "host" then "trivy/host-vulnerabilities.yaml" else "trivy/repository-dependencies.yaml" end) as $anchor
@@ -126,7 +161,10 @@ group_vulnerabilities() {
                 shortDescription: {text: $title},
                 fullDescription: {text: (($vulnerability.Description // $vulnerability.Title // $title)[:1024])},
                 properties: {
-                  tags: (["security", "vulnerability"] + if $scope == "host" then ["host"] else [] end),
+                  tags: (["security", "vulnerability"] + if $scope == "host"
+                    then ["host", $vulnerability.Severity] + ($instances | map(.host) | unique)
+                    else []
+                    end),
                   "security-severity": (if $vulnerability.Severity == "CRITICAL" then "9.5" else "8.0" end)
                 }
               }
@@ -136,10 +174,10 @@ group_vulnerabilities() {
                 ruleId: $id,
                 ruleIndex: $index,
                 level: "error",
-                locations: [{physicalLocation: {artifactLocation: {uri: $anchor}, region: {startLine: 1}}}],
+                locations: [{physicalLocation: {artifactLocation: {uri: $anchor}}}],
                 partialFingerprints: {primaryLocationLineHash: "\(.hash[:16]):1"}
               } + if $scope == "host" then {
-                message: {text: "\($title) (\($vulnerability.Severity))\n\nAffected installations\n\($details)"}
+                message: host_message($vulnerability; $instances; $title)
               } else {
                 message: {
                   text: "\($title)\n\n\($details)",
@@ -167,6 +205,7 @@ group_vulnerabilities() {
 
 group_misconfigurations() {
     local report="$report_dir/trivy-repository-misconfig.sarif"
+    # Use a file-level anchor for the group and retain source lines in related locations.
     jq -j '
         def escape_link: gsub("\\["; "\\[") | gsub("\\]"; "\\]");
         def source_location:
@@ -210,8 +249,7 @@ group_misconfigurations() {
             },
             locations: [{
                 physicalLocation: {
-                    artifactLocation: {uri: "trivy/repository-misconfig.yaml"},
-                    region: {startLine: 1}
+                    artifactLocation: {uri: "trivy/repository-misconfig.yaml"}
                 }
             }],
             relatedLocations: $locations
