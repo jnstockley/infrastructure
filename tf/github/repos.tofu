@@ -46,6 +46,10 @@ data "github_repository" "ha-govee-ble-devices" {
   full_name = "jnstockley/ha-govee-ble-devices"
 }
 
+data "github_repository" "infrastructure" {
+  full_name = "jnstockley/infrastructure"
+}
+
 data "github_repository" "monopolygo-rewards" {
   full_name = "jnstockley/monopolygo-rewards"
 }
