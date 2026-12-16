@@ -221,7 +221,25 @@ jobs:
         run: bash scripts/group-trivy-results.sh host "$RUNNER_TEMP"
 
       - name: Publish complete host results to GitHub Code scanning
+        id: upload
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: ${{ runner.temp }}/trivy-host-vulnerabilities.sarif
           category: trivy-host-vulnerabilities
+
+      - name: Verify GitHub processed the host report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SARIF_ID: ${{ steps.upload.outputs.sarif-id }}
+        run: |
+          : "${SARIF_ID:?The upload did not return a SARIF ID}"
+          expected=$(jq '[.runs[].results[]] | length' "$RUNNER_TEMP/trivy-host-vulnerabilities.sarif")
+          gh api --method GET "repos/$GITHUB_REPOSITORY/code-scanning/analyses" -f sarif_id="$SARIF_ID" |
+            jq -er --argjson expected "$expected" '
+              if length != 1 then error("Expected one Code Scanning analysis for this upload")
+              elif (.[0].error // "") != "" then error("Code Scanning reported: \(.[0].error)")
+              elif .[0].results_count != $expected then
+                error("Code Scanning processed \(.[0].results_count) of \($expected) findings")
+              else "Code Scanning processed all \($expected) findings."
+              end
+            '
