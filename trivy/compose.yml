@@ -6,14 +6,14 @@ services:
     image: aquasec/trivy:0.77.0
     command: ["--config", "/config/host-vulnerabilities.yaml", "rootfs", "/host"]
     read_only: true
-    tmpfs:
-      - /tmp
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     network_mode: bridge
     volumes:
+      # The compressed and extracted databases share /tmp. Compose run --rm removes this volume.
+      - /tmp
       - type: bind
         source: ./host-vulnerabilities.yaml
         target: /config/host-vulnerabilities.yaml
