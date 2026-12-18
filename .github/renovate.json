@@ -1,16 +1,20 @@
 {
   "extends": [
     "config:recommended",
-    "abandonments:recommended"
+    "abandonments:recommended",
+    "helpers:pinGitHubActionDigestsToSemver"
   ],
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "baseBranchPatterns": [
-    "beta"
+    "main"
   ],
   "assignees": [
     "jnstockley"
   ],
   "prConcurrentLimit": 0,
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "internalChecksFilter": "strict",
   "nix": {
     "enabled": true
   },
@@ -30,6 +34,41 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Wait three days for Docker updates, pin image digests, and propose patch updates separately",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAge": "3 days",
+      "pinDigests": true,
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Automerge eligible Docker patch and digest updates after checks pass",
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["patch", "digest"],
+      "matchPackageNames": [
+        "!ghcr.io/getarcaneapp/manager",
+        "!ghcr.io/getarcaneapp/agent",
+        "!jnstockley/airflow",
+        "!docker.io/jnstockley/airflow",
+        "!docker.io/henrygd/beszel-agent"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
+    },
+    {
+      "description": "Automerge SHA-pinned GitHub Actions minor and patch releases after checks pass",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action", "workflow"],
+      "matchDatasources": ["github-tags"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchJsonata": [
+        "$type(newDigest) = 'string' and $contains(newDigest, /^[0-9a-f]{40}$/) and $contains(newValue, /^v?[0-9]+[.][0-9]+[.][0-9]+$/)"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
+    },
     {
       "matchManagers": ["nix"],
       "matchDepNames": ["nixpkgs"],

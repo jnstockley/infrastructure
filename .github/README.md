@@ -58,8 +58,18 @@ cutover. See the
 See [the scanning guide](../trivy/README.md) for scanner scope, host
 connection settings, and GitHub alert reconciliation.
 
-[Renovate configuration](renovate.json) targets `beta`, enables weekly
-lockfile maintenance, and includes a custom manager for `.opentofu-version`.
+[Renovate configuration](renovate.json) targets `main` and waits seven days
+before opening or updating dependency PRs, with a three-day cooldown for
+Docker images.
+Updates without a usable release timestamp stay pending. This can include
+images from GitHub Container Registry and weekly lockfile maintenance.
+Renovate's advisory-driven security updates can bypass the cooldown.
+
+Renovate pins Docker images by digest and GitHub Actions by full commit SHA.
+Eligible Docker patch and digest updates and SHA-pinned GitHub Actions minor
+and patch releases merge after checks pass. Initial GitHub Actions pins,
+same-tag SHA changes, and major releases go through manual review.
+Renovate includes a custom manager for `.opentofu-version`.
 It also retains Nix rules for a tree that is currently absent. Dependency
 PRs still require documentation review when behavior or prerequisites
 change; see [the maintenance policy](../docs/documentation.md).
