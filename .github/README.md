@@ -29,7 +29,7 @@ flowchart TD
     Beta[PR to beta with matching Compose change] --> Smoke[Image startup smoke check]
     Review[PR to main] --> Lint[Changed-type lint and security scans]
     Main[Push to main] --> Tofu[Reconcile Arcane Git Syncs over WireGuard]
-    Tofu --> Arcane[Trigger Arcane Git Sync for changed stacks]
+    Main --> Arcane[Arcane polls main every five minutes]
 ```
 
 The [Arcane deployment guide](../tf/arcane/README.md) covers the transition

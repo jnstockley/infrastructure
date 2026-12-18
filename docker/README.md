@@ -161,10 +161,8 @@ docker compose -f docker/racknerd/api/compose.yml logs --tail=100
 
 The Arcane job in [Remote OpenTofu State](../.github/workflows/tf-state.yml)
 discovers Racknerd and photo server stacks by their Compose paths. OpenTofu
-registers each sync on pushes to `main`. The workflow triggers Arcane Git
-Sync for changed stacks after the apply. Arcane also polls `main` every
-five minutes as a fallback. The
-[Arcane deployment guide](../tf/arcane/README.md) covers cutover, local
+registers each sync on pushes to `main`. Arcane polls `main` every five
+minutes. The [Arcane deployment guide](../tf/arcane/README.md) covers cutover, local
 environment files, and stack removal.
 
 ## Persistence and recovery
