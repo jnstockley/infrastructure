@@ -30,11 +30,13 @@ Dependency scanning includes development and transitive Python packages from
 `uv.lock` and other dependency files supported by Trivy.
 
 The [host workflow](../.github/workflows/trivy-host-scan.yml) scans Debian
-packages in parallel using the one-shot [Compose service](compose.yml).
-Each scan reads `/etc/debian_version` and `/var/lib/dpkg/status` and refreshes
-the vulnerability database. On Proxmox, the runner reads those files over
-SSH and runs the container locally. Trivy uses Debian advisories for this
-inventory, so coverage of Proxmox vendor packages may be incomplete.
+packages in parallel. Racknerd and the photo server use the one-shot
+[Compose service](compose.yml). For Proxmox, the runner downloads the
+vulnerability database before bringing up WireGuard, reads the inventory
+over SSH, and scans it with the Trivy CLI. Each scan reads
+`/etc/debian_version` and `/var/lib/dpkg/status` and uses a refreshed
+database. Trivy uses Debian advisories for this inventory, so coverage of
+Proxmox vendor packages may be incomplete.
 
 ## Host connection setup
 
@@ -56,8 +58,9 @@ accepts the SSH host key presented by the Proxmox address over WireGuard.
 The `jackstockley` SSH account needs permission to use Docker Compose on
 Racknerd and the photo server. On Proxmox, authorize the public key matching
 its `SSH_KEY` for the `root` account, which reads both inventory files.
-Racknerd, the photo server, and the GitHub runner need access to the Trivy
-image and database registries.
+Racknerd and the photo server need access to the Trivy image and database
+registries. The GitHub runner needs access to the Trivy CLI releases and
+database registries.
 
 ## Alert reconciliation
 
