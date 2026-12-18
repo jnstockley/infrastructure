@@ -65,6 +65,7 @@ def test_proxmox_requires_a_valid_inventory(host_reports, prox_report):
 
     result = subprocess.run(
         ["bash", GROUP_REPORTS, "host", host_reports],
+        check=False,
         capture_output=True,
         text=True,
     )
