@@ -117,7 +117,7 @@ jobs:
 
       - name: Publish repository results to GitHub Code scanning
         if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && matrix.scan != 'repository-dependencies')
-        uses: github/codeql-action/upload-sarif@v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/trivy-${{ matrix.scan }}.sarif
           category: trivy-${{ matrix.scan }}
