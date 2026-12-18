@@ -13,7 +13,6 @@ environments, and credentials.
 | --- | --- | --- |
 | [Lint](workflows/lint.yml) | PRs to `main`/`beta`; pushes to `main` | Detects changed file types and runs relevant linters, including Markdown |
 | [Docker compatibility](workflows/docker-compatibility.yml) | PRs to `main` or `beta` | Reports a check on every PR and smoke-tests changed images in Compose files |
-| [Legacy Docker deploy](workflows/deploy.yml) | Closed PRs to `main` matching those hosts' `compose.yml` | Finds changed stacks and recreates them over SSH |
 | [Remote OpenTofu State](workflows/tf-state.yml) | PRs to `main` or `beta`; pushes to eligible paths on `main` | Reports a check on every PR and validates affected provider roots |
 | [Trivy repository](workflows/trivy-scan.yml) | PRs/pushes to `main`, daily 06:17 UTC, or manual dispatch | Scans misconfigurations, secrets, and dependency files |
 | [Trivy hosts](workflows/trivy-host-scan.yml) | Daily 07:23 UTC or manual dispatch on `main` | Scans installed Debian packages on Racknerd and the photo server |
@@ -32,8 +31,9 @@ flowchart TD
     Main --> Arcane[Arcane polls main every five minutes]
 ```
 
-The [Arcane deployment guide](../tf/arcane/README.md) covers the transition
-from the legacy SSH workflow. Synology is outside this deployment flow.
+Arcane Git Sync deploys Racknerd and photo server Compose projects.
+See the [Arcane deployment guide](../tf/arcane/README.md) for setup.
+Synology is outside this deployment flow.
 
 ## OpenTofu execution
 

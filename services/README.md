@@ -53,7 +53,7 @@ Databasus containers are in the
 and [Racknerd](../docker/racknerd/postgres/compose.yml) PostgreSQL stacks.
 [OpenTofu Databasus](../tf/databasus/README.md) manages local workspace,
 storage, and notification settings; it does not deploy this service.
-The existing Docker deployment workflow does not install systemd units.
+Install systemd units directly on the target hosts.
 
 **Maintenance:** review this guide whenever a unit changes. Update binary
 paths, user/group, startup behavior, endpoint dependencies, installation,
