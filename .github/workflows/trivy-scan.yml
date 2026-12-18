@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, beta]
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
@@ -20,6 +20,7 @@ on:
           - repository-misconfig
           - repository-secrets
           - repository-dependencies
+          - gitleaks
 
 defaults:
   run:
@@ -32,6 +33,9 @@ permissions:
 
 jobs:
   repository-scan:
+    if: >-
+      (github.event_name != 'pull_request' || github.base_ref == 'main')
+      && (github.event_name != 'workflow_dispatch' || inputs.scan != 'gitleaks')
     name: >-
       ${{ fromJSON('{
         "repository-misconfig": "Repository misconfigurations",
@@ -132,3 +136,38 @@ jobs:
             printf 'Trivy reported %s findings. See GitHub Code scanning for details.\n' "$findings" >&2
             exit 1
           fi
+
+  gitleaks:
+    name: Gitleaks Git history
+    if: >-
+      github.event_name == 'pull_request' || github.event_name == 'push'
+      || (github.event_name == 'workflow_dispatch' && (inputs.scan == 'all' || inputs.scan == 'gitleaks'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan Git history with Gitleaks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          revision=HEAD
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
+              if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+                  revision="$BASE_SHA..HEAD"
+              else
+                  echo 'Base commit unavailable. Scanning the full history of HEAD.'
+              fi
+          fi
+
+          docker run --rm --network none \
+              --mount "type=bind,source=$GITHUB_WORKSPACE,target=/repo,readonly" \
+              --workdir /repo \
+              ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+              git --redact=100 --no-banner \
+              --log-opts="--full-history --diff-merges=first-parent $revision" .
