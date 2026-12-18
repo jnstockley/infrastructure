@@ -11,7 +11,13 @@
   "assignees": [
     "jnstockley"
   ],
-  "prConcurrentLimit": 0,
+  "labels": ["dependencies", "renovate"],
+  "addLabels": ["renovate::{{updateType}}"],
+  "vulnerabilityAlerts": {
+    "labels": ["renovate::security"]
+  },
+  "prConcurrentLimit": 5,
+  "configMigration": true,
   "minimumReleaseAge": "7 days",
   "minimumReleaseAgeBehaviour": "timestamp-required",
   "internalChecksFilter": "strict",
@@ -19,8 +25,15 @@
     "enabled": true
   },
   "lockFileMaintenance": {
-    "enabled": true,
-    "extends": ["schedule:weekly"]
+    "enabled": false
+  },
+  "pep621": {
+    "lockFileMaintenance": {
+      "enabled": true,
+      "extends": ["schedule:weekly"],
+      "minimumReleaseAge": null,
+      "automerge": false
+    }
   },
   "customManagers": [
     {
@@ -31,11 +44,20 @@
       "matchStrings": ["(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "opentofu/opentofu",
       "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/lint\\.yml$/"],
+      "depTypeTemplate": "ci-tool",
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>npm|pypi|github-releases) depName=(?<depName>[^\\s]+)\\r?\\n[ \\t]+[A-Z][A-Z0-9_]*_VERSION: '(?<currentValue>v?\\d+\\.\\d+\\.\\d+)'"
+      ]
     }
   ],
   "packageRules": [
     {
       "description": "Wait three days for Docker updates, pin image digests, and propose patch updates separately",
+      "matchManagers": ["docker-compose", "dockerfile"],
       "matchDatasources": ["docker"],
       "minimumReleaseAge": "3 days",
       "pinDigests": true,
@@ -43,6 +65,7 @@
     },
     {
       "description": "Automerge eligible Docker patch and digest updates after checks pass",
+      "matchManagers": ["docker-compose", "dockerfile"],
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["patch", "digest"],
       "matchPackageNames": [
@@ -57,6 +80,21 @@
       "platformAutomerge": false
     },
     {
+      "description": "Allow GHCR updates without registry timestamps for manual review",
+      "matchManagers": ["docker-compose", "dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/**"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "automerge": false
+    },
+    {
+      "description": "Propose GitHub Actions patch and minor updates separately",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action", "workflow"],
+      "matchDatasources": ["github-tags"],
+      "separateMinorPatch": true
+    },
+    {
       "description": "Automerge SHA-pinned GitHub Actions minor and patch releases after checks pass",
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["action", "workflow"],
@@ -68,6 +106,47 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": false
+    },
+    {
+      "description": "Propose Python package patch and minor updates separately",
+      "matchDatasources": ["pypi"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Automerge Python package minor and patch releases after checks pass",
+      "matchDatasources": ["pypi"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
+    },
+    {
+      "description": "Propose OpenTofu CLI patches separately and automerge them after checks pass",
+      "matchDatasources": ["github-releases"],
+      "matchPackageNames": ["opentofu/opentofu"],
+      "matchFileNames": ["tf/.opentofu-version"],
+      "separateMinorPatch": true,
+      "patch": {
+        "automerge": true,
+        "automergeType": "pr",
+        "platformAutomerge": false
+      }
+    },
+    {
+      "description": "Automerge minor and patch updates for tools pinned in workflows",
+      "matchFileNames": [".github/workflows/**"],
+      "matchDepTypes": ["uses-with", "ci-tool"],
+      "separateMinorPatch": true,
+      "minor": {
+        "automerge": true,
+        "automergeType": "pr",
+        "platformAutomerge": false
+      },
+      "patch": {
+        "automerge": true,
+        "automergeType": "pr",
+        "platformAutomerge": false
+      }
     },
     {
       "matchManagers": ["nix"],
@@ -86,6 +165,12 @@
       "matchDepNames": ["treefmt-nix"],
       "groupName": "treefmt-nix",
       "commitMessageTopic": "treefmt-nix"
+    },
+    {
+      "description": "Require manual merges for all 0.x minor updates",
+      "matchUpdateTypes": ["minor"],
+      "matchJsonata": ["newMajor = 0"],
+      "automerge": false
     }
   ]
 }

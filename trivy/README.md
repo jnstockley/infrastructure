@@ -39,7 +39,7 @@ The Trivy container receives read-only access to `/etc/debian_version` and
 The job uses the GitHub `security` environment and the existing infrastructure
 Infisical OIDC identity. Keep the `security` environment restricted to the
 protected `main` branch. Each Infisical host environment (`racknerd` and
-`photo-server`) needs `IP_ADDRESS` and `SSH_KEY`, as in Docker Deploy.
+`photo-server`) needs `IP_ADDRESS` and `SSH_KEY`.
 The photo server also needs `VPN_CONFIG`.
 
 The [host workflow](../.github/workflows/trivy-host-scan.yml) pins each
