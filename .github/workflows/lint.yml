@@ -37,9 +37,11 @@ jobs:
               - "**/*.yml"
               - "**/*.yaml"
             docker:
+              - ".github/workflows/lint.yml"
               - "docker/**/compose.yml"
               - "docker/**/compose.yaml"
             shell:
+              - ".github/workflows/lint.yml"
               - "**/*.sh"
               - "**/*.bash"
               - "**/*.ksh"
@@ -48,6 +50,7 @@ jobs:
               - "**/*.bash_login"
               - "**/*.bash_logout"
             python:
+              - ".github/workflows/lint.yml"
               - "**/*.py"
               - "pyproject.toml"
               - "uv.lock"
@@ -70,11 +73,16 @@ jobs:
       - name: Step 1 - Checkout code
         uses: actions/checkout@v7
 
-      - name: Step 2 - Install yamllint
-        run: sudo apt-get update && sudo apt-get install -y yamllint
+      - name: Step 2 - Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.13.16'
 
       - name: Step 3 - Lint Yaml Files
-        run: yamllint -s .
+        env:
+          # renovate: datasource=pypi depName=yamllint
+          YAMLLINT_VERSION: '1.38.0'
+        run: uvx "yamllint@$YAMLLINT_VERSION" -s .
 
   docker-lint:
     name: Docker Compose Lint
@@ -87,9 +95,14 @@ jobs:
 
       - name: Step 2 - Setup Node.js environment
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
 
       - name: Step 3 - Lint Docker Compose Files
-        run: npx dclint -r --max-warnings 0 docker/
+        env:
+          # renovate: datasource=npm depName=dclint
+          DCLINT_VERSION: '3.1.0'
+        run: npx --yes "dclint@$DCLINT_VERSION" -r --max-warnings 0 docker/
 
   shell-lint:
     name: Shell Lint
@@ -101,7 +114,35 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Step 2 - Install Linters
-        run: sudo apt-get update && sudo apt-get install -y shellcheck shfmt
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # renovate: datasource=github-releases depName=koalaman/shellcheck
+          SHELLCHECK_VERSION: 'v0.12.0'
+          # renovate: datasource=github-releases depName=mvdan/sh
+          SHFMT_VERSION: 'v3.15.0'
+        run: |
+          download_release_asset() {
+            local repo="$1" version="$2" asset="$3" digest
+            digest=$(gh api "repos/$repo/releases/tags/$version" |
+              jq -er --arg asset "$asset" '
+                .assets[] | select(.name == $asset) | .digest |
+                strings | select(test("^sha256:[0-9a-f]{64}$"))
+              ')
+            curl -fsSL "https://github.com/$repo/releases/download/$version/$asset" -o "$RUNNER_TEMP/$asset"
+            printf '%s  %s\n' "${digest#sha256:}" "$RUNNER_TEMP/$asset" | sha256sum -c -
+          }
+
+          bin="$RUNNER_TEMP/shell-linters"
+          mkdir -p "$bin"
+          shellcheck_asset="shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.xz"
+          shfmt_asset="shfmt_${SHFMT_VERSION}_linux_amd64"
+          download_release_asset koalaman/shellcheck "$SHELLCHECK_VERSION" "$shellcheck_asset"
+          tar -xJOf "$RUNNER_TEMP/$shellcheck_asset" "shellcheck-$SHELLCHECK_VERSION/shellcheck" > "$bin/shellcheck"
+          chmod 755 "$bin/shellcheck"
+          download_release_asset mvdan/sh "$SHFMT_VERSION" "$shfmt_asset"
+          install -m 755 "$RUNNER_TEMP/$shfmt_asset" "$bin/shfmt"
+          printf '%s\n' "$bin" >> "$GITHUB_PATH"
 
       - name: Step 3 - Lint Shell Scripts
         run: |
@@ -119,11 +160,16 @@ jobs:
 
       - name: Step 2 - Install uv
         uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.13.16'
 
       - name: Step 3 - Lint Python files
+        env:
+          # renovate: datasource=pypi depName=ruff
+          RUFF_VERSION: '0.17.4'
         run: |
-          uvx ruff check
-          uvx ruff format --check
+          uvx "ruff@$RUFF_VERSION" check
+          uvx "ruff@$RUFF_VERSION" format --check
 
   nix-lint:
     name: Nix Lint
