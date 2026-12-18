@@ -85,16 +85,3 @@ resource "arcane_gitops_sync" "stack" {
     }
   }
 }
-
-output "git_syncs" {
-  description = "Arcane API endpoint and managed Git Sync IDs by Compose path."
-  value = {
-    endpoint = var.arcane_endpoint
-    stacks = {
-      for path, sync in arcane_gitops_sync.stack : path => {
-        environment_id = sync.environment_id
-        sync_id        = sync.id
-      }
-    }
-  }
-}

@@ -7,7 +7,6 @@ on:
     paths:
       - 'tf/**'
       - '.github/workflows/tf-state.yml'
-      - 'scripts/arcane-sync.sh'
       - 'scripts/configure-vpn-dns.sh'
       - 'docker/photo-server/**'
       - 'docker/racknerd/**'
@@ -18,7 +17,6 @@ on:
     paths:
       - 'tf/**'
       - '.github/workflows/tf-state.yml'
-      - 'scripts/arcane-sync.sh'
       - 'scripts/configure-vpn-dns.sh'
       - 'docker/photo-server/**'
       - 'docker/racknerd/**'
@@ -48,7 +46,6 @@ jobs:
     outputs:
       adguard: ${{ steps.filter.outputs.adguard }}
       arcane: ${{ steps.filter.outputs.arcane }}
-      arcane_files: ${{ steps.filter.outputs.arcane_files }}
       authentik: ${{ steps.filter.outputs.authentik }}
       better-stack: ${{ steps.filter.outputs.better-stack }}
       cloudflare: ${{ steps.filter.outputs.cloudflare }}
@@ -67,7 +64,6 @@ jobs:
         uses: dorny/paths-filter@v4
         id: filter
         with:
-          list-files: json
           filters: |
             adguard:
               - 'tf/adguard/**'
@@ -79,7 +75,6 @@ jobs:
               - '.github/workflows/tf-state.yml'
               - 'docker/photo-server/**'
               - 'docker/racknerd/**'
-              - 'scripts/arcane-sync.sh'
               - 'scripts/configure-vpn-dns.sh'
             authentik:
               - 'tf/authentik/**'
@@ -264,16 +259,6 @@ jobs:
           if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
             tofu apply -auto-approve tfplan
           fi
-
-      - name: Sync changed Arcane stacks
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          CHANGED_PATHS: ${{ needs.changes.outputs.arcane_files }}
-          TF_HTTP_USERNAME: ${{ env.TF_USERNAME }}
-          TF_HTTP_PASSWORD: ${{ env.TF_PASSWORD }}
-        run: |
-          tofu -chdir=tf/arcane output -json git_syncs | bash scripts/arcane-sync.sh
 
   authentik:
     name: Run Authentik
