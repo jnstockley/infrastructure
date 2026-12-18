@@ -1,9 +1,9 @@
 # Trivy scanning
 
 GitHub Actions publishes Trivy results for `main` under **Security and quality
-→ Code scanning**. Pull requests run the repository scans and report their
-workflow status. Each scanner reads its own YAML configuration.
-Repository misconfiguration and secret scans report all severities.
+→ Code scanning**. Pull requests to `main` also publish misconfiguration and
+secret results to GitHub Code scanning. Those two scans report all severities
+and fail the workflow check if there are findings.
 Host and dependency vulnerability scans report HIGH and CRITICAL findings
 with an available fix.
 

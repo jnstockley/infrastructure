@@ -116,8 +116,19 @@ jobs:
         run: bash scripts/group-trivy-results.sh secrets "$RUNNER_TEMP"
 
       - name: Publish repository results to GitHub Code scanning
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && matrix.scan != 'repository-dependencies')
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: ${{ runner.temp }}/trivy-${{ matrix.scan }}.sarif
           category: trivy-${{ matrix.scan }}
+
+      - name: Fail on repository misconfiguration or secret findings
+        if: matrix.scan == 'repository-misconfig' || matrix.scan == 'repository-secrets'
+        env:
+          SCAN: ${{ matrix.scan }}
+        run: |
+          findings=$(jq -r '.runs[0].results | length' "$RUNNER_TEMP/trivy-$SCAN.sarif")
+          if ((findings > 0)); then
+            printf 'Trivy reported %s findings. See GitHub Code scanning for details.\n' "$findings" >&2
+            exit 1
+          fi

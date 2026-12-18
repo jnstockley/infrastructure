@@ -1,4 +1,6 @@
 import os
+import subprocess
+from pathlib import Path
 
 import pytest
 import yaml
@@ -6,67 +8,51 @@ from testcontainers.core.container import DockerContainer
 
 from . import logger
 
-containers = os.environ["FILES"].split(",")
+COMPOSE_HOSTS = ("docker/racknerd/", "docker/photo-server/", "docker/synology/")
 
 
-@pytest.mark.parametrize("container", containers)
-class TestContainers:
-    @pytest.fixture(scope="function", autouse=True)
-    def setup_method(self, container: str):
-        self.path = None
-        if container.endswith(".yml") and (
-            container.startswith(("docker/racknerd/", "docker/photo-server/"))
-        ):
-            self.path = container
-
-    def test_container(self, container: DockerContainer):
-        if self.path is not None:
-            try:
-                logger.info(f"Starting container from file: {self.path}")
-                image = get_docker_image_from_file(self.path)
-            except DockerException as e:
-                assert False, f"Unable to get docker image from file: {self.path}, {e}"
-
-            if not image:
-                assert False, f"Unable to get docker image from file: {self.path}"
-
-            try:
-                start_container(image)
-            except DockerException as e:
-                assert False, f"Unable to start container: {image}, {e}"
+def service_images(compose: str) -> dict[str, str]:
+    services = yaml.safe_load(compose)["services"]
+    return {
+        name: service["image"]
+        for name, service in services.items()
+        if "image" in service
+    }
 
 
-def get_docker_image_from_file(path: str) -> str | None:
-    if not os.path.isfile(path):
-        logger.error(f"Unable to find file: {path}")
-        raise DockerException(f"Unable to find file: {path}")
+def changed_images(path: str, base_sha: str | None) -> set[str]:
+    current = service_images(Path(path).read_text())
+    previous = {}
+    if base_sha:
+        base_path = subprocess.check_output(
+            ["git", "ls-tree", "--name-only", base_sha, "--", path], text=True
+        )
+        if base_path:
+            previous = service_images(
+                subprocess.check_output(
+                    ["git", "show", f"{base_sha}:{path}"], text=True
+                )
+            )
 
-    with open(path) as f:
-        data: list[dict] = [yaml.load(f, Loader=yaml.SafeLoader)]
-        while data:
-            d = data.pop()
-            if "image" in d:
-                return d["image"]
-            for v in d.values():
-                if isinstance(v, dict):
-                    data.append(v)
-
-    logger.error(f"Unable to find image in file: {path}")
-    raise DockerException(f"Unable to find image in file: {path}")
-
-
-def start_container(image: str):
-    if image is None:
-        logger.error("Image can't be none")
-        raise DockerException("Image can't be none")
-
-    try:
-        with DockerContainer(image) as container:
-            return container
-    except Exception as e:
-        logger.error(f"Error starting container, {e}")
-        raise
+    return {
+        image for service, image in current.items() if previous.get(service) != image
+    }
 
 
-class DockerException(Exception):
-    pass
+def smoke_cases(files: str, base_sha: str | None) -> list[tuple[str, str]]:
+    return [
+        (path, image)
+        for path in files.split(",")
+        if path.startswith(COMPOSE_HOSTS) and Path(path).name == "compose.yml"
+        for image in sorted(changed_images(path, base_sha))
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "image"),
+    smoke_cases(os.environ.get("FILES", ""), os.environ.get("BASE_SHA")),
+)
+def test_container(path: str, image: str) -> None:
+    logger.info("Starting %s from %s", image, path)
+    with DockerContainer(image):
+        pass

@@ -1,6 +1,7 @@
 ---
 format: sarif
 timeout: 10m
+severity: [UNKNOWN, LOW, MEDIUM, HIGH, CRITICAL]
 
 rego:
   skip-check-update: true
