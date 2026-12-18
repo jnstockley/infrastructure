@@ -2,14 +2,14 @@
 
 [Repository overview](../README.md) · [Docker guide](../docker/README.md)
 
-[test_containers.py](test_containers.py) reads Compose YAML, selects one
-image from each supplied file, and uses Testcontainers to try starting
-that image. This catches some unavailable or immediately failing images;
-it is not a Compose integration or application readiness test.
+[test_containers.py](test_containers.py) reads Compose service image
+references and uses Testcontainers to try starting each selected image.
+This catches unavailable or immediately failing images.
 
 ## Run locally
 
-Use Python 3.14 with `uv`, a working Docker daemon, network access to image
+Use the Python version in [`.python-version`](../.python-version) with `uv`,
+a working Docker daemon, network access to image
 registries, and authentication for any private images:
 
 ```bash
@@ -23,17 +23,17 @@ For multiple files, use a comma-separated value without spaces:
 FILES=docker/racknerd/api/compose.yml,docker/photo-server/immich/compose.yml uv run pytest tests/test_containers.py
 ```
 
-`FILES` is read during test collection and must be set. Only `.yml` paths
-starting with `docker/racknerd/` or `docker/photo-server/` are exercised.
-Other paths, including Synology, pass through without starting an image;
-a green result for such a path does not establish coverage.
+`FILES` selects `compose.yml` files under `docker/racknerd/`,
+`docker/photo-server/`, and `docker/synology/`. Local runs test every
+distinct service image in each selected file. Set `BASE_SHA` to a Git commit
+to test only image references that changed from that commit.
 
 ## What the check actually does
 
-The helper walks nested dictionaries and returns the first `image` value
-it encounters. For a multi-service Compose file, it tests one selected
-image, not every service. It does not resolve images inherited only
-through a Compose runtime model beyond what the YAML loader reads.
+The YAML loader resolves anchors, including service definitions that share
+an image. The helper runs each selected reference once per Compose file.
+Services built from a local Dockerfile without an image reference are
+outside the smoke check.
 
 The container starts without the Compose project's environment files,
 networks, bind mounts, capabilities, ports, service dependencies, or
@@ -54,9 +54,11 @@ Configuration validation alone does not start containers.
 ## CI and maintenance
 
 [The compatibility workflow](../.github/workflows/docker-compatibility.yml)
-runs for PRs to `beta` touching the two covered hosts' `compose.yml` files.
-It obtains the file list through `diffs-no-merge.sh`. Main-branch PRs and
-Synology changes do not independently trigger this workflow.
+runs for every PR to `main` or `beta`. It obtains the file list through
+`diffs-no-merge.sh` and compares each service image with the PR base.
+When no covered Compose files changed, the smoke-test job shows as skipped
+and the required Docker compatibility check passes if change detection
+succeeded.
 
 Add or update tests when changing deployment logic, image selection, or
 validation scripts. **Review this guide with every testing change** and
