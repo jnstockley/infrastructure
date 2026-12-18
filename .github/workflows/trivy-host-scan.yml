@@ -71,7 +71,7 @@ jobs:
           connection="$RUNNER_TEMP/trivy-connections/$SCAN_HOST"
           mkdir -p "$connection"
           printf '%s\n' "$IP_ADDRESS" > "$connection/address"
-          printf '%s\n' "$SSH_KEY" > "$connection/key"
+          printf '%s\n' "${SSH_KEY//\\n/$'\n'}" | tr -d '\r' > "$connection/key"
           if [[ "$SCAN_HOST" == photo-server ]]; then
             : "${VPN_CONFIG:?Missing WireGuard configuration}"
             printf '%s\n' "$VPN_CONFIG" > "$connection/wg0.conf"
@@ -126,11 +126,11 @@ jobs:
           )
 
           run_ssh() {
-            local host="$1" connection="$RUNNER_TEMP/trivy-connections/$1" username="$2" fingerprint="$3"
+            local connection="$RUNNER_TEMP/trivy-connections/$1" username="$2" fingerprint="$3"
             shift 3
             # The deploy action prints remote output. Use its transport directly to keep the report private.
             uv run --project .gh-ssh-action --no-sync python - \
-              "$host" "$(< "$connection/address")" "$username" "$fingerprint" "$connection/key" "$@" <<'PYTHON'
+              "$(< "$connection/address")" "$username" "$fingerprint" "$connection/key" "$@" <<'PYTHON'
           import re
           import shlex
           import sys
@@ -138,14 +138,14 @@ jobs:
 
           from gh_ssh_action.ssh import SshInputs, build_connection_config, execute_ssh_command
 
-          host, address, username, fingerprint, key_file, command, *arguments = sys.argv[1:]
+          address, username, fingerprint, key_file, command, *arguments = sys.argv[1:]
           try:
               fingerprint = fingerprint.strip()
-              if (host != "proxmox" or fingerprint) and not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint):
+              if not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint):
                   raise ValueError("Host key verification failed: a valid SHA256 fingerprint is required.")
               config = build_connection_config(SshInputs(
                   host=address, username=username, port=22,
-                  private_key=Path(key_file).read_text(), host_key_fingerprint=fingerprint or None,
+                  private_key=Path(key_file).read_text(), host_key_fingerprint=fingerprint,
                   command_timeout=900,
               )).config
               result = execute_ssh_command(config, shlex.join(["sh", "-c", command, "trivy-scan", *arguments]))
@@ -171,7 +171,7 @@ jobs:
             local host="$1" username="$2" scan_log="$3"
             if grep -Eqi 'Host key fingerprint mismatch|Host key verification failed' "$scan_log"; then
               echo "$host: The server did not pass SSH host-key verification. Check the verified pin."
-            elif grep -Eqi 'private key|Authentication failed|Permission denied \(publickey' "$scan_log"; then
+            elif grep -Eqi 'private key|Load key .*:|Authentication failed|Permission denied \(publickey' "$scan_log"; then
               echo "$host: SSH key authentication failed for $username. Check the SSH key and authorized_keys."
             else
               echo "$host: SSH could not establish or maintain the connection."
@@ -224,17 +224,24 @@ jobs:
           scan_proxmox() {
             local connection="$RUNNER_TEMP/trivy-connections/proxmox"
             local rootfs="$connection/rootfs" scan_log="$RUNNER_TEMP/trivy-proxmox.log"
+            local inventory="$connection/inventory.tar.gz"
             local status username=root
-            # Proxmox accepts the key presented on the private WireGuard route.
-            if run_ssh proxmox "$username" "" \
-              "bash -o pipefail -c 'tar -chzf - -C / etc/debian_version var/lib/dpkg/status | base64'" \
-              > "$connection/inventory.b64" 2> "$scan_log"
+            # Stream the archive with OpenSSH so stdout is drained through EOF.
+            if timeout 900 ssh -F /dev/null -nT -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new \
+              -o UserKnownHostsFile="$connection/known_hosts" -i "$connection/key" \
+              -l "$username" -- "$(< "$connection/address")" \
+              'tar -chzf - -C / etc/debian_version var/lib/dpkg/status' \
+              > "$inventory" 2> "$scan_log"
             then
+              if ! gzip -t "$inventory" 2>> "$scan_log"; then
+                echo "proxmox: The transferred Debian inventory archive is incomplete or invalid." >&2
+                return 1
+              fi
               if ! {
-                base64 -d < "$connection/inventory.b64" > "$connection/inventory.tar.gz" &&
                 mkdir -p "$rootfs/etc" "$rootfs/var/lib/dpkg" &&
-                tar -xOzf "$connection/inventory.tar.gz" etc/debian_version > "$rootfs/etc/debian_version" &&
-                tar -xOzf "$connection/inventory.tar.gz" var/lib/dpkg/status > "$rootfs/var/lib/dpkg/status" &&
+                tar -xOzf "$inventory" etc/debian_version > "$rootfs/etc/debian_version" &&
+                tar -xOzf "$inventory" var/lib/dpkg/status > "$rootfs/var/lib/dpkg/status" &&
                 test -s "$rootfs/etc/debian_version" && test -s "$rootfs/var/lib/dpkg/status"
               } 2>> "$scan_log"; then
                 echo "proxmox: Could not load the transferred Debian inventory." >&2
@@ -242,11 +249,11 @@ jobs:
               fi
             else
               status=$?
-              if [[ "$status" == 255 ]]; then
-                report_ssh_failure proxmox "$username" "$scan_log" >&2
-              else
-                echo "proxmox: SSH connected, but reading the Debian inventory failed." >&2
-              fi
+              case "$status" in
+                124) echo "proxmox: The SSH inventory transfer timed out." ;;
+                255) report_ssh_failure proxmox "$username" "$scan_log" ;;
+                *) echo "proxmox: SSH connected, but reading the Debian inventory failed." ;;
+              esac >&2
               return 1
             fi
 
