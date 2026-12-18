@@ -126,11 +126,11 @@ jobs:
           )
 
           run_ssh() {
-            local host="$1" connection="$RUNNER_TEMP/trivy-connections/$1" fingerprint="$2"
-            shift 2
+            local host="$1" connection="$RUNNER_TEMP/trivy-connections/$1" username="$2" fingerprint="$3"
+            shift 3
             # The deploy action prints remote output. Use its transport directly to keep the report private.
             uv run --project .gh-ssh-action --no-sync python - \
-              "$host" "$(< "$connection/address")" "$fingerprint" "$connection/key" "$@" <<'PYTHON'
+              "$host" "$(< "$connection/address")" "$username" "$fingerprint" "$connection/key" "$@" <<'PYTHON'
           import re
           import shlex
           import sys
@@ -138,13 +138,13 @@ jobs:
 
           from gh_ssh_action.ssh import SshInputs, build_connection_config, execute_ssh_command
 
-          host, address, fingerprint, key_file, command, *arguments = sys.argv[1:]
+          host, address, username, fingerprint, key_file, command, *arguments = sys.argv[1:]
           try:
               fingerprint = fingerprint.strip()
               if (host != "proxmox" or fingerprint) and not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", fingerprint):
                   raise ValueError("Host key verification failed: a valid SHA256 fingerprint is required.")
               config = build_connection_config(SshInputs(
-                  host=address, username="jackstockley", port=22,
+                  host=address, username=username, port=22,
                   private_key=Path(key_file).read_text(), host_key_fingerprint=fingerprint or None,
                   command_timeout=900,
               )).config
@@ -168,20 +168,20 @@ jobs:
           }
 
           report_ssh_failure() {
-            local host="$1" scan_log="$2"
+            local host="$1" username="$2" scan_log="$3"
             if grep -Eqi 'Host key fingerprint mismatch|Host key verification failed' "$scan_log"; then
               echo "$host: The server did not pass SSH host-key verification. Check the verified pin."
             elif grep -Eqi 'private key|Authentication failed|Permission denied \(publickey' "$scan_log"; then
-              echo "$host: SSH key authentication failed for jackstockley. Check the SSH key and authorized_keys."
+              echo "$host: SSH key authentication failed for $username. Check the SSH key and authorized_keys."
             else
               echo "$host: SSH could not establish or maintain the connection."
             fi
           }
 
           scan_host() {
-            local host="$1" fingerprint="$2" scan_log="$RUNNER_TEMP/trivy-$1.log"
+            local host="$1" fingerprint="$2" scan_log="$RUNNER_TEMP/trivy-$1.log" username=jackstockley
             local status
-            if run_ssh "$host" "$fingerprint" "$remote_scan" "$bundle" \
+            if run_ssh "$host" "$username" "$fingerprint" "$remote_scan" "$bundle" \
               > "$RUNNER_TEMP/trivy-$host.json" 2> "$scan_log"
             then
               check_scan_log "$host"
@@ -214,7 +214,7 @@ jobs:
                     echo "$host: Docker Compose or Trivy failed with an unclassified error."
                   fi
                   ;;
-                255) report_ssh_failure "$host" "$scan_log" ;;
+                255) report_ssh_failure "$host" "$username" "$scan_log" ;;
                 *) echo "$host: The host scan failed with exit status $status." ;;
               esac >&2
               return 1
@@ -224,9 +224,9 @@ jobs:
           scan_proxmox() {
             local connection="$RUNNER_TEMP/trivy-connections/proxmox"
             local rootfs="$connection/rootfs" scan_log="$RUNNER_TEMP/trivy-proxmox.log"
-            local status
+            local status username=root
             # Proxmox accepts the key presented on the private WireGuard route.
-            if run_ssh proxmox "" \
+            if run_ssh proxmox "$username" "" \
               "bash -o pipefail -c 'tar -chzf - -C / etc/debian_version var/lib/dpkg/status | base64'" \
               > "$connection/inventory.b64" 2> "$scan_log"
             then
@@ -243,7 +243,7 @@ jobs:
             else
               status=$?
               if [[ "$status" == 255 ]]; then
-                report_ssh_failure proxmox "$scan_log" >&2
+                report_ssh_failure proxmox "$username" "$scan_log" >&2
               else
                 echo "proxmox: SSH connected, but reading the Debian inventory failed." >&2
               fi

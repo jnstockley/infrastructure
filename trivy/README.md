@@ -55,8 +55,7 @@ accepts the SSH host key presented by the Proxmox address over WireGuard.
 
 The `jackstockley` SSH account needs permission to use Docker Compose on
 Racknerd and the photo server. On Proxmox, authorize the public key matching
-its `SSH_KEY` for that account and ensure it can read both inventory
-files. The Proxmox account can run the inventory command without sudo.
+its `SSH_KEY` for the `root` account, which reads both inventory files.
 Racknerd, the photo server, and the GitHub runner need access to the Trivy
 image and database registries.
 
