@@ -28,9 +28,22 @@ jobs:
     timeout-minutes: 40
     environment: security
     steps:
+      # The installer uses trivy/ as a temporary checkout.
+      - name: Install Trivy CLI for Proxmox
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          path: ${{ runner.temp }}
+          cache: 'false'
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Download Trivy vulnerability database for Proxmox
+        run: |
+          trivy --config trivy/host-vulnerabilities.yaml image \
+            --cache-dir "$RUNNER_TEMP/trivy-proxmox-cache" --download-db-only --skip-version-check
 
       - name: Check out SSH transport
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -257,13 +270,17 @@ jobs:
               return 1
             fi
 
-            if ! TRIVY_HOST_ROOT="$rootfs" docker compose -f trivy/compose.yml --ansi never \
-              run --rm --no-deps -T trivy </dev/null > "$RUNNER_TEMP/trivy-proxmox.json" 2> "$scan_log"
+            if trivy --config trivy/host-vulnerabilities.yaml rootfs \
+              --cache-dir "$RUNNER_TEMP/trivy-proxmox-cache" --skip-db-update \
+              --offline-scan --skip-version-check "$rootfs" \
+              > "$RUNNER_TEMP/trivy-proxmox.json" 2> "$scan_log"
             then
-              echo "proxmox: Docker Compose or Trivy failed on the runner." >&2
+              check_scan_log proxmox
+            else
+              status=$?
+              echo "proxmox: Trivy rootfs scan failed on the runner with exit status $status." >&2
               return 1
             fi
-            check_scan_log proxmox
           }
 
           scan_private_hosts() {
