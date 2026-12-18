@@ -32,8 +32,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Use the same version of the SSH transport as Docker Deploy.
-      - name: Check out Docker Deploy SSH transport
+      - name: Check out SSH transport
         uses: actions/checkout@v7.0.1
         with:
           repository: jnstockley/gh-ssh-action

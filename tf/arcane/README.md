@@ -87,9 +87,8 @@ planned deletions or project renames.
    `registry.terraform.io/hellscrimson/arcane`, migrate its provider
    address to `registry.opentofu.org/hellscrimson/arcane` before planning
    with this configuration.
-4. Back up local configuration and data, then disable the
-   [SSH deploy workflow](../../.github/workflows/deploy.yml). In Arcane,
-   link each existing project to a Pull sync on `main`, use its stack
+4. Back up local configuration and data. In Arcane, link each existing
+   project to a Pull sync on `main`, use its stack
    directory name as the sync name, and enable Sync Files. Pilot one
    project per host before linking the rest. Verify the first pull kept
    the project's identity, local environment, and mounts.
