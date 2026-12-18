@@ -151,7 +151,7 @@ group_vulnerabilities() {
           };
 
       (if $scope == "host" then "Trivy host vulnerabilities" else "Trivy repository dependencies" end) as $tool
-      | (if $scope == "host" then "trivy/host-vulnerabilities.yaml" else "trivy/repository-dependencies.yaml" end) as $anchor
+      | (if $scope == "host" then "scanners/trivy/host-vulnerabilities.yaml" else "scanners/trivy/repository-dependencies.yaml" end) as $anchor
       | to_entries
       | map(
           .key as $index
@@ -273,7 +273,7 @@ group_misconfigurations() {
             },
             locations: [{
                 physicalLocation: {
-                    artifactLocation: {uri: "trivy/repository-misconfig.yaml"}
+                    artifactLocation: {uri: "scanners/trivy/repository-misconfig.yaml"}
                 }
             }],
             relatedLocations: $locations

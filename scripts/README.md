@@ -13,7 +13,7 @@ arguments. Read each script before using an operational command.
 | [lint.sh](lint.sh) | `yamllint`, Node/`npx`, `shellcheck`, `shfmt`, `uvx`, and `tofu` on PATH | Checks YAML, Compose, shell, Python, and OpenTofu formatting |
 | [diffs.sh](diffs.sh) | Base branch, merged branch, folder pattern; Git history, network, `GITHUB_OUTPUT` | Fetches Git refs, finds a merge, selects matching Compose paths, writes CSV output |
 | [diffs-no-merge.sh](diffs-no-merge.sh) | Base ref, head ref, folder pattern; local Git history, `GITHUB_OUTPUT` | Compares the merge base to the head and emits matching Compose paths as CSV |
-| [security.sh](security.sh) | Docker Compose, Docker daemon, and registry/network access | Runs the [KICS Compose service](../kics/compose.yml) as a one-off scan and writes reports to the checkout root |
+| [security.sh](security.sh) | Docker Compose, Docker daemon, and registry/network access | Runs the [KICS Compose service](../scanners/kics/compose.yml) as a one-off scan and writes reports to the checkout root |
 | [ssh.sh](ssh.sh) | `-u` user, `-k` key contents, `-h` host, `-c` commands; SSH and Expect | Creates temporary key/config/command files and executes remote commands |
 | [system-update.sh](system-update.sh) | Root/sudo on Debian/Ubuntu with `apt-get` | Updates package metadata, upgrades packages/distribution dependencies, autoremoves, and cleans |
 
@@ -37,7 +37,7 @@ Use [the testing guide](../tests/README.md) for image startup checks and
 [the OpenTofu guide](../tf/README.md) for API planning. Do not run
 `system-update.sh` as part of local linting; it changes OS packages.
 `security.sh` is a scan helper and does not replace the
-[Trivy workflows](../trivy/README.md).
+[Trivy workflows](../scanners/trivy/README.md).
 
 ## Change detection helpers
 

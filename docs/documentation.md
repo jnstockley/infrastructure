@@ -23,7 +23,7 @@ than README prose. Keep needed documentation updates in the same change.
 | `.github/` | Automation README and any affected deployment, test, or scan guide |
 | `scripts/` | Scripts README and guides that use the changed command |
 | `tests/`, `pyproject.toml`, `uv.lock` | Tests README and setup commands if prerequisites or behavior change |
-| `trivy/` | Security scanning README and automation guide |
+| `scanners/<tool>/` | Scanner README, [security scanning overview](../scanners/README.md), and automation guide |
 | `services/` | Host services README and related provider or host documentation |
 | Runbooks or documentation structure | Owning README, documentation index, and inbound links |
 | Repository-wide conventions | Root README, AGENTS.md, and this guide |

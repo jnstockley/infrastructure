@@ -42,7 +42,7 @@ jobs:
 
       - name: Download Trivy vulnerability database for Proxmox
         run: |
-          trivy --config trivy/host-vulnerabilities.yaml image \
+          trivy --config scanners/trivy/host-vulnerabilities.yaml image \
             --cache-dir "$RUNNER_TEMP/trivy-proxmox-cache" --download-db-only --skip-version-check
 
       - name: Check out SSH transport
@@ -126,7 +126,7 @@ jobs:
           PHOTO_SERVER_HOST_KEY_FINGERPRINT: SHA256:XBgp05B6TNb/Dq7lOVEsMqvqzFowfDOrYXuWT50+UdI
         run: |
           umask 077
-          bundle=$(tar -C trivy -czf - compose.yml host-vulnerabilities.yaml | base64 | tr -d '\n')
+          bundle=$(tar -C scanners/trivy -czf - compose.yml host-vulnerabilities.yaml | base64 | tr -d '\n')
           remote_scan=$(cat <<'REMOTE_SCAN'
             set -eu
             workdir=$(mktemp -d)
@@ -270,7 +270,7 @@ jobs:
               return 1
             fi
 
-            if trivy --config trivy/host-vulnerabilities.yaml rootfs \
+            if trivy --config scanners/trivy/host-vulnerabilities.yaml rootfs \
               --cache-dir "$RUNNER_TEMP/trivy-proxmox-cache" --skip-db-update \
               --offline-scan --skip-version-check "$rootfs" \
               > "$RUNNER_TEMP/trivy-proxmox.json" 2> "$scan_log"
