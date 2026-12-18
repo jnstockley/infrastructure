@@ -6,10 +6,9 @@ This root computes pull syncs from `docker/<host>/<stack>/compose.yml`
 on Racknerd and photo server, excluding stacks with a folder or project
 name of `arcane`, `arcane-agent`, or `arcane-manager`. It uses the Compose
 project name, or the folder name when Compose omits it. On a relevant push
-to `main`, GitHub Actions applies the sync configuration over WireGuard and
-asks Arcane to sync stacks with changes anywhere in their directories. Arcane
-also polls `main` every five minutes as a fallback. OpenTofu starts new projects
-on creation, and Git Sync leaves previously stopped projects stopped.
+to `main`, GitHub Actions applies the sync configuration over WireGuard.
+Arcane polls `main` every five minutes. OpenTofu starts new projects on
+creation, and Git Sync leaves previously stopped projects stopped.
 
 ## Create an Arcane API key
 
@@ -28,7 +27,7 @@ on creation, and Git Sync leaves previously stopped projects stopped.
    | --- | --- |
    | Global | `environments:list`, `environments:read`, `git-repositories:list`, `git-repositories:read` |
    | Global, when creating environments or repositories | `environments:create`, `git-repositories:create` |
-   | Required on both agents | `gitops:list`, `gitops:read`, `gitops:create`, `gitops:update`, `gitops:sync`, `projects:list`, `projects:read`, `projects:deploy`, `activities:list`, `activities:read` |
+   | Required on both agents | `gitops:list`, `gitops:read`, `gitops:create`, `gitops:update`, `projects:list`, `projects:read`, `projects:deploy`, `activities:list`, `activities:read` |
 
    The create permissions are only needed when OpenTofu is intended to
    create those resources. For hosts and repositories already in Arcane,
@@ -47,7 +46,7 @@ on creation, and Git Sync leaves previously stopped projects stopped.
    Infisical environment. GitHub Actions passes it to OpenTofu as
    `TF_VAR_arcane_api_key`.
 
-The key can read existing agents and repositories, manage and trigger
+The key can read existing agents and repositories, manage
 Pull syncs, and start new projects. Use an appropriately scoped key for
 planned deletions or project renames.
 [API keys](https://getarcane.app/docs/reference/api#generating-an-api-key)
