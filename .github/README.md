@@ -15,6 +15,7 @@ environments, and credentials.
 | [Docker compatibility](workflows/docker-compatibility.yml) | PRs to `main` or `beta` | Reports a check on every PR and smoke-tests changed images in Compose files |
 | [Remote OpenTofu State](workflows/tf-state.yml) | PRs to `main` or `beta`; pushes to eligible paths on `main` | Reports a check on every PR and validates affected provider roots |
 | [Trivy repository](workflows/trivy-scan.yml) | PRs/pushes to `main`, daily 06:17 UTC, or manual dispatch | Scans misconfigurations, secrets, and dependency files |
+| [Gitleaks](workflows/trivy-scan.yml) | PRs to `main` or `beta`; pushes to `main`; manual dispatch | Scans introduced Git commits for secrets in a separate job in the Trivy workflow. Manual runs scan the selected ref's history. |
 | [Trivy hosts](workflows/trivy-host-scan.yml) | Daily 07:23 UTC or manual dispatch on `main` | Scans installed Debian packages on Racknerd and the photo server |
 
 The lint workflow retains a `nix/**` filter and Nix lint job, although this
