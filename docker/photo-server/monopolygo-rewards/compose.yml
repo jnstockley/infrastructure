@@ -2,7 +2,7 @@
 name: monopolygo-rewards
 services:
   monopolygo-rewards:
-    image: jnstockley/monopolygo-rewards:20261111230253.dev
+    image: jnstockley/monopolygo-rewards:20261111230253.dev@sha256:df4ca4e1cf65e4a4338508db72015a98a5d48936fb0cb1befd6a0198883156b5
     container_name: monoplygo-rewards
     volumes:
       - ./data:/app/data
