@@ -3,7 +3,7 @@
 name: traefik
 services:
   adguard-cert-exporter:
-    image: ghcr.io/kereis/traefik-certs-dumper:1.8.36-alpine
+    image: ghcr.io/kereis/traefik-certs-dumper:1.8.36-alpine@sha256:2f6ac5ab89ec966757f8ce1360070b4598f9afc421ff1364f6395d354fc07ec0
     container_name: adguard-cert-exporter
     depends_on:
       traefik:

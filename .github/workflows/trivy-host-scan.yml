@@ -28,19 +28,19 @@ jobs:
     timeout-minutes: 40
     environment: security
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Check out SSH transport
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jnstockley/gh-ssh-action
           ref: v2.0.0b3
           path: .gh-ssh-action
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: '0.13.16'
           enable-cache: false
@@ -54,7 +54,7 @@ jobs:
           sudo apt-get install -y wireguard resolvconf
 
       - name: Fetch Racknerd connection settings
-        uses: Infisical/secrets-action@v1.0.18
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
         with:
           method: oidc
           identity-id: 560c0540-b603-4725-a149-e1270a08a6db
@@ -79,7 +79,7 @@ jobs:
           printf 'IP_ADDRESS=\nSSH_KEY=\nVPN_CONFIG=\n' >> "$GITHUB_ENV"
 
       - name: Fetch photo server connection settings
-        uses: Infisical/secrets-action@v1.0.18
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
         with:
           method: oidc
           identity-id: 560c0540-b603-4725-a149-e1270a08a6db
