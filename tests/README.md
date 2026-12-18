@@ -1,12 +1,14 @@
-# Container image smoke checks
+# Infrastructure tests
 
 [Repository overview](../README.md) · [Docker guide](../docker/README.md)
+
+## Container image smoke checks
 
 [test_containers.py](test_containers.py) reads Compose service image
 references and uses Testcontainers to try starting each selected image.
 This catches unavailable or immediately failing images.
 
-## Run locally
+### Run locally
 
 Use the Python version in [`.python-version`](../.python-version) with `uv`,
 a working Docker daemon, network access to image
@@ -28,7 +30,7 @@ FILES=docker/racknerd/api/compose.yml,docker/photo-server/immich/compose.yml uv 
 distinct service image in each selected file. Set `BASE_SHA` to a Git commit
 to test only image references that changed from that commit.
 
-## What the check actually does
+### What the check actually does
 
 The YAML loader resolves anchors, including service definitions that share
 an image. The helper runs each selected reference once per Compose file.
@@ -51,7 +53,7 @@ docker compose -f docker/racknerd/api/compose.yml config --quiet
 Then verify health and real access paths after an authorized deployment.
 Configuration validation alone does not start containers.
 
-## CI and maintenance
+### CI and maintenance
 
 [The compatibility workflow](../.github/workflows/docker-compatibility.yml)
 runs for every PR to `main` or `beta`. It obtains the file list through
@@ -59,6 +61,13 @@ runs for every PR to `main` or `beta`. It obtains the file list through
 When no covered Compose files changed, the smoke-test job shows as skipped
 and the required Docker compatibility check passes if change detection
 succeeded.
+
+## Trivy host reporting
+
+Run `uv run pytest tests/test_trivy_host_reports.py` with Bash, jq, gzip, and
+`sha256sum` available. The tests use sample inventories to check alert
+grouping, fingerprint stability, and behavior when an inventory is missing
+or invalid.
 
 Add or update tests when changing deployment logic, image selection, or
 validation scripts. **Review this guide with every testing change** and
