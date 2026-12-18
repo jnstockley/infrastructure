@@ -21,6 +21,6 @@ regexes = ['''^\s*"android:apk-key-hash:[A-Za-z0-9+/]{27}=?"\s*,?\s*$''']
 description = "Two historical Bluesky matches span adjacent empty assignments"
 targetRules = ["generic-api-key"]
 condition = "AND"
-commits = ["47a31e93f104811820075cfc8613cf519312f0c5", "93e2188166818f35b63ef491c1427ca73f5f1ad3"]
+commits = ["685bf3f2421c8b228ae1576e7aa38a4526894922", "4d60af077b59f062847a68492bfec9f1965f5bc0"]
 paths = ['''^docker/photo-server/bluesky/sample\.env$''']
 regexes = ['''^PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX=$''']
