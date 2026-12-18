@@ -20,33 +20,6 @@ locals {
   }
 }
 
-# Forget the existing manager and agent syncs without deleting their projects.
-moved {
-  from = arcane_gitops_sync.stack["docker/photo-server/arcane/compose.yml"]
-  to   = arcane_gitops_sync.excluded_manager
-}
-
-removed {
-  from = arcane_gitops_sync.excluded_manager
-
-  lifecycle {
-    destroy = false
-  }
-}
-
-moved {
-  from = arcane_gitops_sync.stack["docker/racknerd/arcane-agent/compose.yml"]
-  to   = arcane_gitops_sync.excluded_agent
-}
-
-removed {
-  from = arcane_gitops_sync.excluded_agent
-
-  lifecycle {
-    destroy = false
-  }
-}
-
 resource "arcane_gitops_sync" "stack" {
   for_each = local.stacks
 
