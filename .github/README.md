@@ -20,6 +20,10 @@ environments, and credentials.
 The lint workflow retains a `nix/**` filter and Nix lint job, although this
 checkout has no `nix/` directory. Local [lint.sh](../scripts/lint.sh) does
 not run Markdown lint or Nix checks; Markdown has a separate CI job.
+CI pins Node.js, uv, Trivy, and the standalone linters in the workflows
+that install them. Renovate tracks setup-action inputs and the annotated
+version values in the lint workflow. Eligible minor and patch updates to
+these tools merge after checks pass.
 
 ## Compose delivery flow
 
@@ -58,18 +62,27 @@ cutover. See the
 See [the scanning guide](../trivy/README.md) for scanner scope, host
 connection settings, and GitHub alert reconciliation.
 
-[Renovate configuration](renovate.json) targets `main` and waits seven days
-before opening or updating dependency PRs, with a three-day cooldown for
-Docker images.
-Updates without a usable release timestamp stay pending. This can include
-images from GitHub Container Registry and weekly lockfile maintenance.
-Renovate's advisory-driven security updates can bypass the cooldown.
+[Renovate configuration](renovate.json) targets `main` and caps ordinary
+update PRs at five. It opens PRs for config migrations. Updates wait seven
+days by default and three days for Docker images. GitHub Container Registry
+updates go through manual review, even when the registry supplies no release
+timestamp. Other updates that require a timestamp stay pending when it is
+unavailable. Advisory-driven security PRs can bypass the Renovate cooldown.
+
+Weekly lockfile maintenance opens a manual-review PR for `uv.lock`. uv
+applies its seven-day cutoff when resolving Python packages, including
+transitive dependencies. OpenTofu provider updates refresh their associated
+lockfiles as part of the provider PR.
 
 Renovate pins Docker images by digest and GitHub Actions by full commit SHA.
-Eligible Docker patch and digest updates and SHA-pinned GitHub Actions minor
-and patch releases merge after checks pass. Initial GitHub Actions pins,
-same-tag SHA changes, and major releases go through manual review.
-Renovate includes a custom manager for `.opentofu-version`.
+Eligible Docker patch and digest updates, SHA-pinned GitHub Actions minor and
+patch releases, Python package minor and patch releases, and OpenTofu CLI
+patches merge after checks pass. Across the repository, minor updates on
+`0.x` require manual review. Initial GitHub Actions pins, same-tag SHA
+changes, and major releases also go through manual review. Renovate proposes
+Python package and GitHub Actions patches separately from minor updates.
+The OpenTofu CLI is tracked through the custom manager for
+`tf/.opentofu-version`.
 It also retains Nix rules for a tree that is currently absent. Dependency
 PRs still require documentation review when behavior or prerequisites
 change; see [the maintenance policy](../docs/documentation.md).

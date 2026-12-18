@@ -12,3 +12,6 @@ dependencies = [
     "pyyaml>=6.0.3",
     "testcontainers>=4.14.2",
 ]
+
+[tool.uv]
+exclude-newer = "7 days"

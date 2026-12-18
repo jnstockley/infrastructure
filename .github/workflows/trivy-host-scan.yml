@@ -42,6 +42,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@v10.4.2
         with:
+          version: '0.13.16'
           enable-cache: false
 
       - name: Install SSH transport dependencies
