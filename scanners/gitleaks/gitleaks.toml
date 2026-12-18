@@ -1,0 +1,26 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Authentik OAuth providers refer to certificate key pairs by UUID"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tf/authentik/applications\.tofu$''']
+regexTarget = "line"
+regexes = ['''^\s*signing_key\s*=\s*"(?i:[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})"\s*$''']
+
+[[allowlists]]
+description = "Bitwarden trusted facets publish the Android signing certificate fingerprint"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^docker/photo-server/bitwarden/web/app-id\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"android:apk-key-hash:[A-Za-z0-9+/]{27}=?"\s*,?\s*$''']
+
+[[allowlists]]
+description = "Two historical Bluesky matches span adjacent empty assignments"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["47a31e93f104811820075cfc8613cf519312f0c5", "93e2188166818f35b63ef491c1427ca73f5f1ad3"]
+paths = ['''^docker/photo-server/bluesky/sample\.env$''']
+regexes = ['''^PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX=$''']
