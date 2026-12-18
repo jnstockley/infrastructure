@@ -50,8 +50,8 @@ Terraform environment inputs and related notes; keep provider-specific
 files inside their existing subdirectories. `scripts/` contains CI and ops
 helpers such as `diffs.sh` and `lint.sh`. `tests/` contains the Python
 compatibility checks for Compose images. `services/` holds host systemd
-units, `docs/` indexes runbooks, and `trivy/` contains security scan
-configuration. `.github/` contains workflow
+units, `docs/` indexes runbooks, and `scanners/` contains security scanner
+configuration grouped by tool. `.github/` contains workflow
 and dependency-update configuration. There is currently no `nix/` tree,
 although CI retains a Nix path filter and lint job.
 
