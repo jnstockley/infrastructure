@@ -1,6 +1,6 @@
 ---
 x-airflow-common: &airflow-common
-  image: jnstockley/airflow:2026.12.14
+  image: jnstockley/airflow:2026.12.14@sha256:409db8c8945473ba36f59c1fea9cc276bde16c1bd5edc1158b5acb5f7fd4134a
   networks:
     - proxy
     - private
