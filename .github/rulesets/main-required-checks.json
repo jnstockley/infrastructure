@@ -1,0 +1,28 @@
+{
+  "name": "Main required checks",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": ["refs/heads/main"],
+      "exclude": []
+    }
+  },
+  "rules": [
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          {"context": "Lint checks", "integration_id": 15368},
+          {"context": "Docker compatibility checks", "integration_id": 15368},
+          {"context": "OpenTofu checks", "integration_id": 15368},
+          {"context": "Repository misconfigurations", "integration_id": 15368},
+          {"context": "Repository secrets", "integration_id": 15368},
+          {"context": "Repository dependency vulnerabilities", "integration_id": 15368}
+        ]
+      }
+    }
+  ]
+}

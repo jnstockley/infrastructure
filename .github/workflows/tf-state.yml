@@ -14,16 +14,12 @@ on:
     branches:
       - main
       - beta
-    paths:
-      - 'tf/**'
-      - '.github/workflows/tf-state.yml'
-      - 'scripts/configure-vpn-dns.sh'
-      - 'docker/photo-server/**'
-      - 'docker/racknerd/**'
 
 jobs:
   lint:
     name: Lint Open Tofu code
+    needs: changes
+    if: needs.changes.outputs.tofu == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,6 +40,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      tofu: ${{ steps.filter.outputs.tofu }}
       adguard: ${{ steps.filter.outputs.adguard }}
       arcane: ${{ steps.filter.outputs.arcane }}
       authentik: ${{ steps.filter.outputs.authentik }}
@@ -65,6 +62,12 @@ jobs:
         id: filter
         with:
           filters: |
+            tofu:
+              - 'tf/**'
+              - '.github/workflows/tf-state.yml'
+              - 'scripts/configure-vpn-dns.sh'
+              - 'docker/photo-server/**'
+              - 'docker/racknerd/**'
             adguard:
               - 'tf/adguard/**'
               - 'tf/.opentofu-version'
@@ -926,3 +929,29 @@ jobs:
           if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == "refs/heads/main" ]]; then
             tofu apply -auto-approve tfplan
           fi
+
+  required:
+    name: OpenTofu checks
+    if: ${{ always() }}
+    needs:
+      - changes
+      - lint
+      - adguard
+      - arcane
+      - authentik
+      - better-stack
+      - cloudflare
+      - forgejo
+      - github
+      - infisical
+      - proxmox
+      - tailscale
+      - unifi
+      - uptime-kuma
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Verify OpenTofu results
+        env:
+          PASSED: ${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: test "$PASSED" = true

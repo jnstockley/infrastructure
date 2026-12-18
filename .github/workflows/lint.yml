@@ -174,3 +174,15 @@ jobs:
         uses: DavidAnson/markdownlint-cli2-action@v25
         with:
           globs: "**/*.md"
+
+  required:
+    name: Lint checks
+    if: ${{ always() }}
+    needs: [changes, yaml-lint, docker-lint, shell-lint, python-lint, nix-lint, terraform-lint, markdown-lint]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Verify lint results
+        env:
+          PASSED: ${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: test "$PASSED" = true

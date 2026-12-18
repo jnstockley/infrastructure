@@ -12,9 +12,9 @@ environments, and credentials.
 | Workflow | Trigger | Behavior |
 | --- | --- | --- |
 | [Lint](workflows/lint.yml) | PRs to `main`/`beta`; pushes to `main` | Detects changed file types and runs relevant linters, including Markdown |
-| [Docker compatibility](workflows/docker-compatibility.yml) | PRs to `beta` changing Racknerd/photo server `compose.yml` | Selects changed files, installs Python dependencies, and runs image smoke checks |
+| [Docker compatibility](workflows/docker-compatibility.yml) | PRs to `main` or `beta` | Reports a check on every PR and smoke-tests changed images in Compose files |
 | [Legacy Docker deploy](workflows/deploy.yml) | Closed PRs to `main` matching those hosts' `compose.yml` | Finds changed stacks and recreates them over SSH |
-| [Remote OpenTofu State](workflows/tf-state.yml) | PRs and pushes touching OpenTofu or eligible Docker paths | Validates and reconciles provider roots, including Arcane |
+| [Remote OpenTofu State](workflows/tf-state.yml) | PRs to `main` or `beta`; pushes to eligible paths on `main` | Reports a check on every PR and validates affected provider roots |
 | [Trivy repository](workflows/trivy-scan.yml) | PRs/pushes to `main`, daily 06:17 UTC, or manual dispatch | Scans misconfigurations, secrets, and dependency files |
 | [Trivy hosts](workflows/trivy-host-scan.yml) | Daily 07:23 UTC or manual dispatch on `main` | Scans installed Debian packages on Racknerd and the photo server |
 
@@ -26,7 +26,7 @@ not run Markdown lint or Nix checks; Markdown has a separate CI job.
 
 ```mermaid
 flowchart TD
-    Beta[PR to beta with matching Compose change] --> Smoke[Image startup smoke check]
+    Compose[PR to main or beta with a changed Compose image] --> Smoke[Image startup smoke check]
     Review[PR to main] --> Lint[Changed-type lint and security scans]
     Main[Push to main] --> Tofu[Reconcile Arcane Git Syncs over WireGuard]
     Main --> Arcane[Arcane polls main every five minutes]
@@ -63,6 +63,18 @@ lockfile maintenance, and includes a custom manager for `.opentofu-version`.
 It also retains Nix rules for a tree that is currently absent. Dependency
 PRs still require documentation review when behavior or prerequisites
 change; see [the maintenance policy](../docs/documentation.md).
+
+## Required checks on main
+
+The [required checks ruleset](rulesets/main-required-checks.json) requires
+Lint, Docker Compatibility, OpenTofu, and the three Trivy scans. Lint,
+Docker Compatibility, and OpenTofu each report a summary check. Jobs that
+do not apply to the changed paths show as skipped. The summary succeeds
+when change detection succeeds and applicable jobs pass.
+
+Merge the workflow changes into `main` before importing the active ruleset
+under **Settings → Rulesets → New ruleset → Import a ruleset**. The ruleset
+requires PR branches to be up to date with `main`.
 
 ## Changing automation
 
