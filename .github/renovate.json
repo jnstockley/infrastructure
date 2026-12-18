@@ -64,6 +64,13 @@
       "separateMinorPatch": true
     },
     {
+      "description": "Keep Nextcloud AIO on a Docker tag without pinning its digest",
+      "matchManagers": ["docker-compose"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["nextcloud/all-in-one", "docker.io/nextcloud/all-in-one"],
+      "pinDigests": false
+    },
+    {
       "description": "Automerge eligible Docker patch and digest updates after checks pass",
       "matchManagers": ["docker-compose", "dockerfile"],
       "matchDatasources": ["docker"],
@@ -84,6 +91,14 @@
       "matchManagers": ["docker-compose", "dockerfile"],
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/**"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "automerge": false
+    },
+    {
+      "description": "Allow initial Docker digest pins without registry release timestamps",
+      "matchManagers": ["docker-compose", "dockerfile"],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["pinDigest"],
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "automerge": false
     },
