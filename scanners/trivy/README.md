@@ -1,5 +1,7 @@
 # Trivy scanning
 
+[Security scanners](../README.md) · [Repository workflow](../../.github/workflows/trivy-scan.yml)
+
 GitHub Actions publishes Trivy results for `main` under **Security and quality
 → Code scanning**. Pull requests to `main` also publish misconfiguration and
 secret results to GitHub Code scanning. Those two scans report all severities
@@ -23,17 +25,16 @@ Misconfiguration coverage uses Trivy's bundled checks for supported IaC
 and Dockerfiles.
 Docker Compose has no built-in Trivy misconfiguration checks. The secret
 scanner covers the current tree, including Markdown, examples, and tests.
-GitHub's native secret scanning provides
-separate history scanning where enabled.
+[Gitleaks](../gitleaks/README.md) covers secrets in Git history.
 
 Dependency scanning includes development and transitive Python packages from
 `uv.lock` and other dependency files supported by Trivy.
 
-The [host workflow](../.github/workflows/trivy-host-scan.yml) scans Debian
+The [host workflow](../../.github/workflows/trivy-host-scan.yml) scans Debian
 packages in parallel. Racknerd and the photo server use the one-shot
-[Compose service](compose.yml). For Proxmox, the runner downloads the
-vulnerability database before bringing up WireGuard, reads the inventory
-over SSH, and scans it with the Trivy CLI. Each scan reads
+[Trivy Compose service](compose.yml). For Proxmox, the runner
+downloads the vulnerability database before bringing up WireGuard, reads the
+inventory over SSH, and scans it with the Trivy CLI. Each scan reads
 `/etc/debian_version` and `/var/lib/dpkg/status` and uses a refreshed
 database. Trivy uses Debian advisories for this inventory, so coverage of
 Proxmox vendor packages may be incomplete.
