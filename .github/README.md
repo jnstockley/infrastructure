@@ -65,7 +65,8 @@ connection settings, and GitHub alert reconciliation.
 
 [Renovate configuration](renovate.json) targets `main` and caps ordinary
 update PRs at five. It opens PRs for config migrations. Updates wait seven
-days by default and three days for Docker images. GitHub Container Registry
+days by default and three days for Docker images. Packages in the
+`jnstockley` namespace skip the release-age wait. GitHub Container Registry
 updates go through manual review, even when the registry supplies no release
 timestamp. Other updates that require a timestamp stay pending when it is
 unavailable. Advisory-driven security PRs can bypass the Renovate cooldown.

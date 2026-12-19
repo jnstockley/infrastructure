@@ -64,6 +64,11 @@
       "separateMinorPatch": true
     },
     {
+      "description": "Skip the release age requirement for jnstockley packages",
+      "matchPackageNames": ["jnstockley/**", "docker.io/jnstockley/**", "ghcr.io/jnstockley/**"],
+      "minimumReleaseAge": null
+    },
+    {
       "description": "Keep Nextcloud AIO on a Docker tag without pinning its digest",
       "matchManagers": ["docker-compose"],
       "matchDatasources": ["docker"],
