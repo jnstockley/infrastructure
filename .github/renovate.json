@@ -84,8 +84,7 @@
         "!ghcr.io/getarcaneapp/manager",
         "!ghcr.io/getarcaneapp/agent",
         "!jnstockley/airflow",
-        "!docker.io/jnstockley/airflow",
-        "!docker.io/henrygd/beszel-agent"
+        "!docker.io/jnstockley/airflow"
       ],
       "automerge": true,
       "automergeType": "pr",
