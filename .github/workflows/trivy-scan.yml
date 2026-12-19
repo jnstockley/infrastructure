@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, beta]
   schedule:
     - cron: '17 6 * * *'
   workflow_dispatch:
@@ -20,6 +20,7 @@ on:
           - repository-misconfig
           - repository-secrets
           - repository-dependencies
+          - gitleaks
 
 defaults:
   run:
@@ -32,6 +33,9 @@ permissions:
 
 jobs:
   repository-scan:
+    if: >-
+      (github.event_name != 'pull_request' || github.base_ref == 'main')
+      && (github.event_name != 'workflow_dispatch' || inputs.scan != 'gitleaks')
     name: >-
       ${{ fromJSON('{
         "repository-misconfig": "Repository misconfigurations",
@@ -54,13 +58,13 @@ jobs:
     steps:
       # The installer uses trivy/ as a temporary checkout. Run it before checking out our configuration.
       - name: Install Trivy CLI
-        uses: aquasecurity/setup-trivy@v0.3.1
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
           version: v0.77.0
           path: ${{ runner.temp }}
           cache: 'false'
 
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -89,7 +93,7 @@ jobs:
           chmod 700 "$RUNNER_TEMP/trivy-checked"
 
       - name: Scan repository files with Trivy
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           TRIVY_CMD: ${{ runner.temp }}/trivy-checked
         with:
@@ -98,7 +102,7 @@ jobs:
           cache-dir: ${{ runner.temp }}/trivy-cache
           scan-type: fs
           scan-ref: .
-          trivy-config: trivy/${{ matrix.scan }}.yaml
+          trivy-config: scanners/trivy/${{ matrix.scan }}.yaml
           output: >-
             ${{ runner.temp }}/${{ matrix.scan == 'repository-dependencies' && 'trivy-dependency-files.json'
                 || format('trivy-{0}.sarif', matrix.scan) }}
@@ -130,5 +134,66 @@ jobs:
           findings=$(jq -r '.runs[0].results | length' "$RUNNER_TEMP/trivy-$SCAN.sarif")
           if ((findings > 0)); then
             printf 'Trivy reported %s findings. See GitHub Code scanning for details.\n' "$findings" >&2
+            exit 1
+          fi
+
+  gitleaks:
+    name: Gitleaks Git history
+    if: >-
+      github.event_name == 'pull_request' || github.event_name == 'push'
+      || (github.event_name == 'workflow_dispatch' && (inputs.scan == 'all' || inputs.scan == 'gitleaks'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan Git history with Gitleaks
+        id: gitleaks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git rev-parse --verify 'HEAD^{commit}' >/dev/null
+          revision=HEAD
+          category=gitleaks-history
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
+              if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+                  revision="$BASE_SHA..HEAD"
+                  category=gitleaks-commits
+              else
+                  echo 'Base commit unavailable. Scanning the full history of HEAD.'
+              fi
+          fi
+
+          umask 077
+          raw_report=$(mktemp "$RUNNER_TEMP/gitleaks-raw.XXXXXX")
+          trap 'rm -f -- "$raw_report"' EXIT
+          GITLEAKS_REVISION="$revision" docker compose -f scanners/gitleaks/compose.yml run --rm -T --interactive=false gitleaks > "$raw_report"
+
+          # Keep locations and commit hashes while dropping snippets and free-form commit metadata.
+          jq -e '
+              select(.version == "2.1.0" and (.runs | length) == 1 and (.runs[0].results | type) == "array")
+              | del(.runs[].results[].locations[].physicalLocation.region.snippet)
+              | .runs[].results[].partialFingerprints |= {commitSha}
+          ' "$raw_report" > "$RUNNER_TEMP/gitleaks.sarif"
+          echo "category=$category" >> "$GITHUB_OUTPUT"
+
+      - name: Publish Gitleaks results to GitHub Code scanning
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: ${{ runner.temp }}/gitleaks.sarif
+          category: ${{ steps.gitleaks.outputs.category }}
+
+      - name: Fail on Gitleaks findings
+        run: |
+          findings=$(jq -r '.runs[0].results | length' "$RUNNER_TEMP/gitleaks.sarif")
+          if ((findings > 0)); then
+            printf 'Gitleaks reported %s findings. See GitHub Code scanning for details.\n' "$findings" >&2
             exit 1
           fi

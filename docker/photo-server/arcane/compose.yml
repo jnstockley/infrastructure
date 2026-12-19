@@ -2,7 +2,7 @@
 name: arcane
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.3.1
+    image: ghcr.io/getarcaneapp/manager:v3.4.0@sha256:a58806c8cf8aa69d3bef858e51ad7e80a1186b605ee5beb0f60c9b3ab486a765
     container_name: arcane
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
@@ -24,7 +24,7 @@ services:
     restart: unless-stopped
 
   tailscale:
-    image: tailscale/tailscale:v1.106.6
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
     container_name: ts-manager-host
     volumes:
       - ts-state:/var/lib/tailscale

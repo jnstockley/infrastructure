@@ -17,6 +17,12 @@ resource "infisical_project_environment" "photo-server" {
   slug       = "photo-server"
 }
 
+resource "infisical_project_environment" "infrastructure-proxmox" {
+  name       = "Proxmox"
+  project_id = infisical_project.infrastructure.id
+  slug       = "proxmox"
+}
+
 resource "infisical_project_environment" "security" {
   name       = "Security"
   project_id = infisical_project.infrastructure.id

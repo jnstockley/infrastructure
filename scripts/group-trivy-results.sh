@@ -23,21 +23,23 @@ fingerprint_groups() {
 }
 
 group_vulnerabilities() {
-    local first second output
+    local first second third output
     case "$scope" in
         host)
             first="$report_dir/trivy-photo-server.json"
             second="$report_dir/trivy-racknerd.json"
+            third="$report_dir/trivy-proxmox.json"
             output="$report_dir/trivy-host-vulnerabilities.sarif"
             ;;
         dependencies)
             first="$report_dir/trivy-dependency-files.json"
             second=/dev/null
+            third=/dev/null
             output="$report_dir/trivy-repository-dependencies.sarif"
             ;;
     esac
 
-    jq -nj --arg scope "$scope" --slurpfile first "$first" --slurpfile second "$second" '
+    jq -nj --arg scope "$scope" --slurpfile first "$first" --slurpfile second "$second" --slurpfile third "$third" '
       def nonempty_string: type == "string" and length > 0;
 
       def inventory($reports; $label):
@@ -93,7 +95,9 @@ group_vulnerabilities() {
           end;
 
       [if $scope == "host"
-        then host_occurrences($first; "photo-server"), host_occurrences($second; "racknerd")
+        then host_occurrences($first; "photo-server"),
+             host_occurrences($second; "racknerd"),
+             host_occurrences($third; "proxmox")
         else repository_occurrences
        end]
       | group_by(.key)
@@ -147,7 +151,7 @@ group_vulnerabilities() {
           };
 
       (if $scope == "host" then "Trivy host vulnerabilities" else "Trivy repository dependencies" end) as $tool
-      | (if $scope == "host" then "trivy/host-vulnerabilities.yaml" else "trivy/repository-dependencies.yaml" end) as $anchor
+      | (if $scope == "host" then "scanners/trivy/host-vulnerabilities.yaml" else "scanners/trivy/repository-dependencies.yaml" end) as $anchor
       | to_entries
       | map(
           .key as $index
@@ -269,7 +273,7 @@ group_misconfigurations() {
             },
             locations: [{
                 physicalLocation: {
-                    artifactLocation: {uri: "trivy/repository-misconfig.yaml"}
+                    artifactLocation: {uri: "scanners/trivy/repository-misconfig.yaml"}
                 }
             }],
             relatedLocations: $locations

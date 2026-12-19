@@ -2,7 +2,7 @@
 name: postgres
 services:
   databasus:
-    image: databasus/databasus:v3.81.0
+    image: databasus/databasus:v3.81.0@sha256:61775dd34b4d6577ede1b2adeb70c89ed4c0802214c03569d7431c08f2b1c710
     container_name: databasus
     depends_on:
       - postgres
@@ -36,7 +36,7 @@ services:
       - traefik.docker.network=proxy
 
   pg-admin:
-    image: dpage/pgadmin4:9.20
+    image: dpage/pgadmin4:9.20@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077
     container_name: pgadmin
     depends_on:
       - postgres
