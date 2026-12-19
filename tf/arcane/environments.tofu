@@ -1,5 +1,5 @@
 locals {
-  hosts = toset(["photo-server", "racknerd"])
+  hosts = toset(["photo-server", "racknerd", "synology"])
 }
 
 # The manager and agent are already enrolled. Import both environments.

@@ -1,0 +1,20 @@
+---
+name: arcane-agent
+services:
+  arcane-agent:
+    image: ghcr.io/getarcaneapp/agent:v3.4.0@sha256:c8b6f97bdf98acab9f9ca96d13124b191c454f5d2ef9caf1286ffa4aff5ae2f4
+    container_name: arcane-agent
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+      - /volume1/docker:/app/data/projects
+    environment:
+      ARCANE_AGENT: "true"
+      ARCANE_AGENT_TRANSPORT: "auto"
+      ARCANE_MANAGER_API_URL: "https://arcane.local.jstockley.com"
+      TZ: "America/Chicago"
+      PUID: 1026
+      PGID: 100
+    env_file:
+      - .env
+    restart: unless-stopped
