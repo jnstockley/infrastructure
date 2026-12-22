@@ -6,7 +6,7 @@ services:
     image: ghcr.io/wg-easy/wg-easy:15.5.0@sha256:071f79a639e9361123a5e57733107320207b844ddbbd92dfa6962f541fe8aac8
     container_name: wg-easy
     volumes:
-      - ./data:/etc/wireguard
+      - /home/jackstockley/infrastructure/docker/photo-server/wg-easy/data:/etc/wireguard
       - /lib/modules:/lib/modules:ro
     environment:
       - TZ=America/Chicago

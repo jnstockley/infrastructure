@@ -9,8 +9,8 @@ services:
       traefik:
         condition: service_started
     volumes:
-      - ./config/certs:/traefik:ro
-      - ./config/adguard-certs:/output
+      - /home/jackstockley/infrastructure/docker/photo-server/traefik/config/certs:/traefik:ro
+      - /home/jackstockley/infrastructure/docker/photo-server/traefik/config/adguard-certs:/output
     environment:
       - DOMAIN=dns.jstockley.com
       - TZ=America/Chicago
@@ -37,10 +37,10 @@ services:
     container_name: traefik
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./config/traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./config/conf/:/etc/traefik/conf/
-      - ./config/certs/:/etc/traefik/certs/
-      - ./logs:/var/log/traefik/
+      - /home/jackstockley/infrastructure/docker/photo-server/traefik/config/traefik.yml:/etc/traefik/traefik.yml:ro
+      - /home/jackstockley/infrastructure/docker/photo-server/traefik/config/conf/:/etc/traefik/conf/
+      - /home/jackstockley/infrastructure/docker/photo-server/traefik/config/certs/:/etc/traefik/certs/
+      - /home/jackstockley/infrastructure/docker/photo-server/traefik/logs:/var/log/traefik/
     environment:
       - TZ=America/Chicago
     env_file:

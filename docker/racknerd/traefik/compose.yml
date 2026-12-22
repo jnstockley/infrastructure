@@ -7,10 +7,10 @@ services:
     container_name: traefik
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./config/traefik.yml:/etc/traefik/traefik.yml:ro
-      - ./config/conf/:/etc/traefik/conf/
-      - ./config/certs/:/etc/traefik/certs/
-      - ./logs/:/var/log/traefik/
+      - /home/jackstockley/infrastructure/docker/racknerd/traefik/config/traefik.yml:/etc/traefik/traefik.yml:ro
+      - /home/jackstockley/infrastructure/docker/racknerd/traefik/config/conf/:/etc/traefik/conf/
+      - /home/jackstockley/infrastructure/docker/racknerd/traefik/config/certs/:/etc/traefik/certs/
+      - /home/jackstockley/infrastructure/docker/racknerd/traefik/logs/:/var/log/traefik/
     environment:
       - TZ=America/Chicago
     env_file:

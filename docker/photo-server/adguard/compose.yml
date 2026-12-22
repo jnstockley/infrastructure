@@ -6,9 +6,9 @@ services:
     image: adguard/adguardhome:v1.0.2@sha256:bf07bd1fcdc47c4b5878897442d77ff8ed103de9cbe65c6b1d868829bf86d152
     container_name: adguard
     volumes:
-      - ./conf:/opt/adguardhome/conf
-      - ./work:/opt/adguardhome/work
-      - ../traefik/config/adguard-certs:/opt/adguardhome/certs:ro
+      - /home/jackstockley/infrastructure/docker/photo-server/adguard/conf:/opt/adguardhome/conf
+      - /home/jackstockley/infrastructure/docker/photo-server/adguard/work:/opt/adguardhome/work
+      - /home/jackstockley/infrastructure/docker/photo-server/traefik/config/adguard-certs:/opt/adguardhome/certs:ro
     environment:
       - TZ=America/Chicago
     ports:

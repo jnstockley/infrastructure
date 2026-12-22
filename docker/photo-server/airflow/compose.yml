@@ -15,8 +15,8 @@ x-airflow-common: &airflow-common
     AUTHENTIK_APP_NAME: airflow-internal
     AIRFLOW__LOG_RETENTION_DAYS: 7
   volumes:
-    - ./logs:/opt/airflow/logs
-    - ./data:/opt/airflow/data
+    - /home/jackstockley/infrastructure/docker/photo-server/airflow/logs:/opt/airflow/logs
+    - /home/jackstockley/infrastructure/docker/photo-server/airflow/data:/opt/airflow/data
   user: "50000:0"
 
 name: airflow

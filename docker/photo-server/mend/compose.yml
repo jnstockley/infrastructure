@@ -5,9 +5,9 @@ services:
     image: ghcr.io/mend/renovate-ce:16.1.0@sha256:44ca060a53675a183d4f7f183ad798fccfbdbdef9f024dd6b46472d4a78f7ce0
     container_name: mend_renovate
     volumes:
-      - ./logs:/logs
-      - ./certs:/certs
-      - ./config.js:/usr/src/app/config.js:ro
+      - /home/jackstockley/infrastructure/docker/photo-server/mend/logs:/logs
+      - /home/jackstockley/infrastructure/docker/photo-server/mend/certs:/certs
+      - /home/jackstockley/infrastructure/docker/photo-server/mend/config.js:/usr/src/app/config.js:ro
     environment:
       LOG_LEVEL: debug
       MEND_RNV_ACCEPT_TOS: Y
