@@ -2,7 +2,7 @@
 name: mend
 services:
   renovate-ce:
-    image: ghcr.io/mend/renovate-ce:16.1.0@sha256:44ca060a53675a183d4f7f183ad798fccfbdbdef9f024dd6b46472d4a78f7ce0
+    image: mend/renovate-ce:16.1.0@sha256:44ca060a53675a183d4f7f183ad798fccfbdbdef9f024dd6b46472d4a78f7ce0
     container_name: mend_renovate
     volumes:
       - /home/jackstockley/infrastructure/docker/photo-server/mend/logs:/logs

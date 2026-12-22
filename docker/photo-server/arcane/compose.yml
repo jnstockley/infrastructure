@@ -2,7 +2,7 @@
 name: arcane
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2@sha256:1456af39f66f051633a6d8fd1cbab8f8650464ebb2aff14137270604fc1c5e0c
+    image: getarcaneapp/manager:v3.4.2@sha256:1456af39f66f051633a6d8fd1cbab8f8650464ebb2aff14137270604fc1c5e0c
     container_name: arcane
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
