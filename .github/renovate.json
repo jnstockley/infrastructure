@@ -81,8 +81,8 @@
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["patch", "digest"],
       "matchPackageNames": [
-        "!ghcr.io/getarcaneapp/manager",
-        "!ghcr.io/getarcaneapp/agent",
+        "!getarcaneapp/manager",
+        "!getarcaneapp/agent",
         "!jnstockley/airflow",
         "!docker.io/jnstockley/airflow"
       ],
