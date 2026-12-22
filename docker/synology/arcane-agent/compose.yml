@@ -6,7 +6,7 @@ services:
     container_name: arcane-agent
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - /home/jackstockley/infrastructure/docker/synology/arcane-agent/data:/app/data
+      - /volume1/docker/arcane-agent/data:/app/data
       - /volume1/docker:/app/data/projects
     environment:
       ARCANE_AGENT: "true"
