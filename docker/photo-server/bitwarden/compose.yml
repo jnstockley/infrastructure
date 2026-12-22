@@ -5,7 +5,7 @@ services:
     image: ghcr.io/bitwarden/lite:2026.11.3@sha256:6cbb03e10bf4ec85e92bc3fa39e94d9e90e8ea7cdd68e427340c67c50441e8a9
     container_name: bitwarden
     volumes:
-      - ./data:/etc/bitwarden
+      - /home/jackstockley/infrastructure/docker/photo-server/bitwarden/data:/etc/bitwarden
     env_file:
       - .env
     networks:

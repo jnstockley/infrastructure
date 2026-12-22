@@ -5,8 +5,8 @@ services:
     image: ghcr.io/goauthentik/server:2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
     container_name: authentik
     volumes:
-      - ./media:/media
-      - ./custom-templates:/templates
+      - /home/jackstockley/infrastructure/docker/photo-server/authentik/media:/media
+      - /home/jackstockley/infrastructure/docker/photo-server/authentik/custom-templates:/templates
     environment:
       - TZ=America/Chicago
     env_file:
@@ -49,9 +49,9 @@ services:
     image: ghcr.io/goauthentik/server:2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
     container_name: authentik_worker
     volumes:
-      - ./media:/media
-      - ./certs:/certs
-      - ./custom-templates:/templates
+      - /home/jackstockley/infrastructure/docker/photo-server/authentik/media:/media
+      - /home/jackstockley/infrastructure/docker/photo-server/authentik/certs:/certs
+      - /home/jackstockley/infrastructure/docker/photo-server/authentik/custom-templates:/templates
     environment:
       - TZ=America/Chicago
     env_file:

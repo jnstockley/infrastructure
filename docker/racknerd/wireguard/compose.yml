@@ -5,7 +5,7 @@ services:
     image: linuxserver/wireguard:1.0.20260223@sha256:8788ed1dbd7987b8bd2bf099bc0b5fe575d6ed3182001ffd9f8bd04b99911f0b
     container_name: wireguard
     volumes:
-      - ./config:/config
+      - /home/jackstockley/infrastructure/docker/racknerd/wireguard/config:/config
       - /lib/modules:/lib/modules
     environment:
       - PUID=1000

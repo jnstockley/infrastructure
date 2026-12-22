@@ -5,8 +5,8 @@ services:
     image: jnstockley/bsn:v4.0.0b8@sha256:0d1a5b91a096e70111f1038cc60b1092c8cc5bb0da00ab7a386e4e10bb2ca0d7
     container_name: bsn
     volumes:
-      - ./data:/app/data
-      - ./logs:/app/logs
+      - /home/jackstockley/infrastructure/docker/photo-server/bsn/data:/app/data
+      - /home/jackstockley/infrastructure/docker/photo-server/bsn/logs:/app/logs
     environment:
       - LOG_LEVEL=DEBUG
       - ALLOW_SHORTS=False

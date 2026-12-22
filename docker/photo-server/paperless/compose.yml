@@ -8,7 +8,7 @@ services:
       - webserver
     volumes:
       - /home/jackstockley/infrastructure/docker/photo-server/paperless/media/documents/archive:/mnt/source:ro
-      - ./nc-sync-logs/:/var/log/
+      - /home/jackstockley/infrastructure/docker/photo-server/paperless/nc-sync-logs/:/var/log/
     environment:
       - USERMAP_UID=1000
       - USERMAP_GID=1000
@@ -35,10 +35,10 @@ services:
     image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
     container_name: paperless-ngx
     volumes:
-      - ./data:/usr/src/paperless/data
-      - ./media:/usr/src/paperless/media
-      - ./export:/usr/src/paperless/export
-      - ./consume:/usr/src/paperless/consume
+      - /home/jackstockley/infrastructure/docker/photo-server/paperless/data:/usr/src/paperless/data
+      - /home/jackstockley/infrastructure/docker/photo-server/paperless/media:/usr/src/paperless/media
+      - /home/jackstockley/infrastructure/docker/photo-server/paperless/export:/usr/src/paperless/export
+      - /home/jackstockley/infrastructure/docker/photo-server/paperless/consume:/usr/src/paperless/consume
     environment:
       - USERMAP_UID=1000
       - USERMAP_GID=1000

@@ -5,7 +5,7 @@ services:
     image: jnstockley/monopolygo-rewards:20261111230253.dev@sha256:df4ca4e1cf65e4a4338508db72015a98a5d48936fb0cb1befd6a0198883156b5
     container_name: monoplygo-rewards
     volumes:
-      - ./data:/app/data
-      - ./logs:/app/logs
+      - /home/jackstockley/infrastructure/docker/photo-server/monopolygo-rewards/data:/app/data
+      - /home/jackstockley/infrastructure/docker/photo-server/monopolygo-rewards/logs:/app/logs
     env_file: .env
     restart: unless-stopped
