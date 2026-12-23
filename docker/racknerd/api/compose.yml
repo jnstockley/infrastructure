@@ -2,7 +2,7 @@
 name: api
 services:
   api:
-    image: jnstockley/api:v0.4.5@sha256:432ae203da4ab80afdd5129c838c5912924736b6572c78bb3e632eaa3448389e
+    image: jnstockley/api:v0.4.6@sha256:255c10425619ca26dff14eab32551b08a1bbdef4cd998ccbfd47587156425407
     container_name: api
     environment:
       - TZ=America/Chicago
