@@ -2,7 +2,7 @@
 name: simplelogin
 services:
   app:
-    image: simplelogin/app-ci:v4.85.1@sha256:12a71965f356b964e03d8b6c1430db16a27828da06c70fb74ace1df06bd9dee4
+    image: simplelogin/app-ci:v4.85.2@sha256:8826215d6cda85909386dfabc4939dd60424e9ed8a4b91a55470114686871dc5
     container_name: sl-app
     volumes:
       - /home/jackstockley/infrastructure/docker/racknerd/simple-login/data:/sl
@@ -25,7 +25,7 @@ services:
       - "traefik.http.services.simplelogin.loadbalancer.server.port=7777"
 
   email:
-    image: simplelogin/app-ci:v4.85.1@sha256:12a71965f356b964e03d8b6c1430db16a27828da06c70fb74ace1df06bd9dee4
+    image: simplelogin/app-ci:v4.85.2@sha256:8826215d6cda85909386dfabc4939dd60424e9ed8a4b91a55470114686871dc5
     container_name: sl-email
     volumes:
       - /home/jackstockley/infrastructure/docker/racknerd/simple-login/data:/sl
@@ -45,7 +45,7 @@ services:
     restart: unless-stopped
 
   init:
-    image: simplelogin/app-ci:v4.85.1@sha256:12a71965f356b964e03d8b6c1430db16a27828da06c70fb74ace1df06bd9dee4
+    image: simplelogin/app-ci:v4.85.2@sha256:8826215d6cda85909386dfabc4939dd60424e9ed8a4b91a55470114686871dc5
     container_name: sl-init
     volumes:
       - /home/jackstockley/infrastructure/docker/racknerd/simple-login/data:/sl
@@ -60,7 +60,7 @@ services:
     profiles: ["tools"]  # only runs when explicitly invoked, not on `up`
 
   job-runner:
-    image: simplelogin/app-ci:v4.85.1@sha256:12a71965f356b964e03d8b6c1430db16a27828da06c70fb74ace1df06bd9dee4
+    image: simplelogin/app-ci:v4.85.2@sha256:8826215d6cda85909386dfabc4939dd60424e9ed8a4b91a55470114686871dc5
     container_name: sl-job-runner
     volumes:
       - /home/jackstockley/infrastructure/docker/racknerd/simple-login/data:/sl
@@ -75,7 +75,7 @@ services:
     command: ["python", "job_runner.py"]
     restart: unless-stopped
   migration:
-    image: simplelogin/app-ci:v4.85.1@sha256:12a71965f356b964e03d8b6c1430db16a27828da06c70fb74ace1df06bd9dee4
+    image: simplelogin/app-ci:v4.85.2@sha256:8826215d6cda85909386dfabc4939dd60424e9ed8a4b91a55470114686871dc5
     container_name: sl-migration
     volumes:
       - /home/jackstockley/infrastructure/docker/racknerd/simple-login/data:/sl
