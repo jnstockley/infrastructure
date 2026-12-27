@@ -28,6 +28,11 @@ resource "authentik_group" "immich-access" {
   is_superuser = false
 }
 
+resource "authentik_group" "infisical-access" {
+  name         = "Infisical Access"
+  is_superuser = false
+}
+
 resource "authentik_group" "mcp-hub-access" {
   name         = "MCPHub Access"
   is_superuser = false
