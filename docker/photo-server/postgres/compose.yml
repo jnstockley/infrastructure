@@ -2,7 +2,7 @@
 name: postgres
 services:
   databasus:
-    image: databasus/databasus:v3.81.0@sha256:61775dd34b4d6577ede1b2adeb70c89ed4c0802214c03569d7431c08f2b1c710
+    image: databasus/databasus:v3.84.0@sha256:960827b4c5967b5c56f3b3669fb91eaa881d6833be8cc05ae17bce08334a39c3
     container_name: databasus
     depends_on:
       - postgres
