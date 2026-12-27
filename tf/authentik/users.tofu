@@ -9,6 +9,7 @@ resource "authentik_user" "jackstockley" {
     authentik_group.forgejo-access.id,
     authentik_group.home-assistant-access.id,
     authentik_group.immich-access.id,
+    authentik_group.infisical-access.id,
     authentik_group.nextcloud-access.id,
     authentik_group.paperless-access.id,
     authentik_group.synology-access.id,

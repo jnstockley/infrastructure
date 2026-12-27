@@ -298,6 +298,15 @@ resource "cloudflare_dns_record" "secrets" {
   proxied = true
 }
 
+resource "cloudflare_dns_record" "infisical-domain-verification" {
+  name    = "_infisical-verification.jstockley.com"
+  ttl     = 1
+  type    = "TXT"
+  zone_id = var.cloudflare_zone_id
+  content = "\"infisical-domain-verification=021ad8ec73535221fa65de07d5eab78f8d681e23589bd0f69a886547b72d1844\""
+  proxied = false
+}
+
 resource "cloudflare_dns_record" "status" {
   name    = "status.jstockley.com"
   ttl     = 1

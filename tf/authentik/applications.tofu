@@ -818,3 +818,40 @@ resource "authentik_policy_binding" "arcane" {
   group  = authentik_group.arcane-access.id
   order  = 0
 }
+
+resource "authentik_provider_oauth2" "infisical" {
+  name                       = "Infisical"
+  client_id                  = "RfLYlZ0xJ5cjbOdQN4tElEPmNpLYpwC7JcLuALSA"
+  client_type                = "confidential"
+  authorization_flow         = data.authentik_flow.provider_authorization.id
+  invalidation_flow          = data.authentik_flow.provider_invalidation.id
+  signing_key                = data.authentik_certificate_key_pair.signing.id
+  include_claims_in_id_token = true
+  grant_types                = ["authorization_code"]
+
+  allowed_redirect_uris = [{
+    matching_mode     = "strict"
+    redirect_uri_type = "authorization"
+    url               = "https://${data.terraform_remote_state.cloudflare.outputs.secrets_dns_record_name}/api/v1/sso/oidc/callback"
+  }]
+
+  property_mappings = [
+    data.authentik_property_mapping_provider_scope.openid.id,
+    data.authentik_property_mapping_provider_scope.email.id,
+    data.authentik_property_mapping_provider_scope.profile.id,
+  ]
+}
+
+resource "authentik_application" "infisical" {
+  name              = "Infisical"
+  slug              = "infisical"
+  protocol_provider = authentik_provider_oauth2.infisical.id
+  meta_launch_url   = "https://${data.terraform_remote_state.cloudflare.outputs.secrets_dns_record_name}/login"
+  meta_icon         = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/infisical.svg"
+}
+
+resource "authentik_policy_binding" "infisical" {
+  target = authentik_application.infisical.uuid
+  group  = authentik_group.infisical-access.id
+  order  = 0
+}
