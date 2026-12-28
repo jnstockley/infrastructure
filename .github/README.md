@@ -71,18 +71,18 @@ updates go through manual review, even when the registry supplies no release
 timestamp. Other updates that require a timestamp stay pending when it is
 unavailable. Advisory-driven security PRs can bypass the Renovate cooldown.
 
-Weekly lockfile maintenance opens a manual-review PR for `uv.lock`. uv
-applies its seven-day cutoff when resolving Python packages, including
+Weekly lockfile maintenance opens a PR for `uv.lock` that merges after checks
+pass. uv applies its seven-day cutoff when resolving Python packages, including
 transitive dependencies. OpenTofu provider updates refresh their associated
 lockfiles as part of the provider PR.
 
 Renovate pins Docker images by digest and GitHub Actions by full commit SHA.
 Eligible Docker patch and digest updates, SHA-pinned GitHub Actions minor and
-patch releases, Python package minor and patch releases, and OpenTofu CLI
-patches merge after checks pass. Across the repository, minor updates on
-`0.x` require manual review. Initial GitHub Actions pins, same-tag SHA
-changes, and major releases also go through manual review. Renovate proposes
-Python package and GitHub Actions patches separately from minor updates.
+patch releases, all PyPI updates, and OpenTofu CLI patches merge after checks
+pass. Outside PyPI, minor updates on `0.x` and major releases require manual
+review. Initial GitHub Actions pins and same-tag SHA changes also go through
+manual review. Renovate proposes Python package and GitHub Actions patches
+separately from minor updates.
 The OpenTofu CLI is tracked through the custom manager for
 `tf/.opentofu-version`.
 It also retains Nix rules for a tree that is currently absent. Dependency

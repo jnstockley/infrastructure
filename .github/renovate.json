@@ -32,7 +32,9 @@
       "enabled": true,
       "extends": ["schedule:weekly"],
       "minimumReleaseAge": null,
-      "automerge": false
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
     }
   },
   "customManagers": [
@@ -127,19 +129,6 @@
       "platformAutomerge": false
     },
     {
-      "description": "Propose Python package patch and minor updates separately",
-      "matchDatasources": ["pypi"],
-      "separateMinorPatch": true
-    },
-    {
-      "description": "Automerge Python package minor and patch releases after checks pass",
-      "matchDatasources": ["pypi"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "automerge": true,
-      "automergeType": "pr",
-      "platformAutomerge": false
-    },
-    {
       "description": "Propose OpenTofu CLI patches separately and automerge them after checks pass",
       "matchDatasources": ["github-releases"],
       "matchPackageNames": ["opentofu/opentofu"],
@@ -186,10 +175,18 @@
       "commitMessageTopic": "treefmt-nix"
     },
     {
-      "description": "Require manual merges for all 0.x minor updates",
+      "description": "Require manual merges for 0.x minor updates by default",
       "matchUpdateTypes": ["minor"],
       "matchJsonata": ["newMajor = 0"],
       "automerge": false
+    },
+    {
+      "description": "Separate PyPI patch and minor updates and automerge PyPI updates after checks pass",
+      "matchDatasources": ["pypi"],
+      "separateMinorPatch": true,
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": false
     }
   ]
 }
