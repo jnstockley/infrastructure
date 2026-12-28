@@ -116,9 +116,9 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "pytest", specifier = ">=9.0.3" },
-    { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "testcontainers", specifier = ">=4.14.2" },
+    { name = "pytest", specifier = "==9.2.0" },
+    { name = "pyyaml", specifier = "==6.0.5" },
+    { name = "testcontainers", specifier = "==4.15.0" },
 ]
 
 [[package]]
