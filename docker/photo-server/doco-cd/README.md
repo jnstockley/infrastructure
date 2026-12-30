@@ -216,9 +216,11 @@ For Monopoly GO Rewards, open **Secrets Management → deploy-monopolygo-rewards
 in Infisical and select **photo-server**. At the environment root, add
 `EXPECTED_USERNAME` with the account's exact display name and `APPRISE_URL`
 with the full notification URL. Copy the values from the local stack
-`.env` without the variable names or shell quotes. The target maps both
-keys and Compose passes them into the service. Manual Compose runs can
-still use the local `.env` for interpolation.
+`.env` without the variable names or shell quotes. The paused target maps
+both keys. Before enabling it, update the stack's Compose file to pass
+`EXPECTED_USERNAME` and `APPRISE_URL` into the service through
+interpolation, then remove its service-level `env_file` entry. Manual
+Compose runs can still use the local `.env` for interpolation.
 
 For Doco-CD's own client secret or Talk URL, update the project's `.env`
 and recreate the Doco-CD container from the reviewed Compose checkout
