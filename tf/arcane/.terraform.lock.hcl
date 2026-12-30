@@ -30,6 +30,7 @@ provider "registry.opentofu.org/hellscrimson/arcane" {
     "zh:de22243300e64d6614eceef6ad73608d986136a493d0a9adcca26f8fa8b1315b",
     "zh:e796a14f265d1be793beb4dee77145b99e1655c312e482d739a2fa16a50af9fd",
     "zh:eef4e7e3d87520f69051e5475e513fd11b548a8d40bd5167dcfd359af4d145b7",
+    "zh:f809ab383cca0a5f83072981c64208cbd7fa67e986a86ee02dd2c82333221e32",
     "zh:fe6a829ce729398080d44a2edec910936df0f326daca6d84f9ecfc46669c16dc",
   ]
 }
