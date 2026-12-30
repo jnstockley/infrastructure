@@ -74,6 +74,7 @@ services:
       APPRISE_ATTACH_SIZE: "0"
       APPRISE_STATEFUL_MODE: disabled
       APPRISE_WORKER_COUNT: "1"
+      TZ: America/Chicago
     networks:
       default:
         gw_priority: 1
