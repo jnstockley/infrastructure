@@ -28,6 +28,16 @@ resource "uptimekuma_monitor_group" "arcane-group" {
   name = "Arcane"
 }
 
+resource "uptimekuma_monitor_group" "doco-cd-group" {
+  provider    = uptimekuma.local
+  interval    = 60
+  max_retries = 3
+  notification_ids = [
+    uptimekuma_notification_nextcloudtalk.local-nextcloud-talk.id
+  ]
+  name = "Doco-CD"
+}
+
 resource "uptimekuma_monitor_group" "authentik-group" {
   provider    = uptimekuma.local
   interval    = 60

@@ -1,0 +1,41 @@
+---
+# The photo-server poll selects this file with target: photo-server.
+# Match name to the existing Docker Compose project when adopting a stack.
+name: doco-cd
+# Self-updates require the default context, backed by the local Docker socket.
+context: default
+reference: main
+working_dir: docker/photo-server/doco-cd
+compose_files:
+  - compose.yml
+# Keep adoption explicit and leave existing containers and images available.
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+# This is the retry budget after the initial deployment attempt.
+retry:
+  limit: 2
+  delay: 5m
+---
+name: monopolygo-rewards
+context: default
+reference: main
+working_dir: docker/photo-server/monopolygo-rewards
+compose_files:
+  - compose.yml
+# Resolve these from the root of deploy-monopolygo-rewards / photo-server.
+external_secrets:
+  EXPECTED_USERNAME: "a373e6e7-2829-40c0-b508-7f8547d96da3:photo-server:/EXPECTED_USERNAME"
+  APPRISE_URL: "a373e6e7-2829-40c0-b508-7f8547d96da3:photo-server:/APPRISE_URL"
+# Enable after the Infisical mappings are ready and Arcane has released the sync.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m

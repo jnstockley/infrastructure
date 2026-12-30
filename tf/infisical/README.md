@@ -15,6 +15,7 @@ application itself runs in
 | [projects.tofu](projects.tofu) | Projects and environments, including infrastructure host/security environments and OpenTofu provider environments. |
 | [identities.tofu](identities.tofu) | Machine identities, OIDC issuer/audience/subject restrictions, and project access roles. |
 | [organization.tofu](organization.tofu) | Reads the authenticated machine identity's organization for identity ownership. |
+| [doco-cd.tofu](doco-cd.tofu) | One deployment project per Compose stack, host environments, and the central read-only Universal Auth identity. |
 
 Provider sources: `Infisical/infisical`. See
 `provider.tofu` for version constraints and `.terraform.lock.hcl` for
@@ -50,6 +51,18 @@ identity ID, project slug, and role together when adding an environment.
 Databasus is currently absent from the OpenTofu environment and subject
 lists. Avoid removing the active identity or credentials needed to manage
 this root without a separate recovery path.
+
+The photo-server Doco-CD runtime identity is separate from GitHub's OIDC
+identities. OpenTofu provisions its project access and authentication method.
+Issue the client secret in Infisical and install it on photo-server using the
+[Doco-CD setup guide](../../docker/photo-server/doco-cd/README.md#first-time-setup).
+
+Register a Compose project in `doco_cd_stacks` when DoCo needs to read its
+runtime secrets. Each entry creates a `deploy-<stack>` project with one
+environment for each listed host. For a stack deployed on two hosts, add
+both host names to the same entry. The DoCo identity has the Viewer role
+across the whole deployment project, including all of its environments.
+Store CI credentials in their existing projects.
 
 ## Validation and maintenance
 

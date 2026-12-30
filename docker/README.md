@@ -11,7 +11,7 @@ all hosts or services together.
 
 | Host | Responsibility | Deployment coverage |
 | --- | --- | --- |
-| [Photo server](photo-server/README.md) | On-premises applications, identity, DNS, and storage | Arcane Git Sync |
+| [Photo server](photo-server/README.md) | On-premises applications, identity, DNS, and storage | Arcane Git Sync for applications and Doco-CD for its own stack |
 | [Racknerd](racknerd/README.md) | Public services, VPN, mail, and backup storage | Arcane Git Sync |
 | [Synology](synology/README.md) | Beszel NAS monitoring | Manual; excluded from deployment and image smoke-test paths |
 
@@ -164,6 +164,9 @@ discovers Racknerd and photo server stacks by their Compose paths. OpenTofu
 registers each sync on pushes to `main`. Arcane polls `main` every five
 minutes. The [Arcane deployment guide](../tf/arcane/README.md) covers cutover, local
 environment files, and stack removal.
+
+The [Doco-CD runbook](photo-server/doco-cd/README.md) covers the photo-server
+controller, its explicit Git target, and the application handoff from Arcane.
 
 ## Persistence and recovery
 

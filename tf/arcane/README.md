@@ -3,9 +3,10 @@
 [OpenTofu overview](../README.md) · [Docker deployment](../../docker/README.md#automated-deployment)
 
 This root computes pull syncs from `docker/<host>/<stack>/compose.yml`
-on Racknerd and photo server, excluding stacks with a folder or project
-name of `arcane`, `arcane-agent`, or `arcane-manager`. It uses the Compose
-project name, or the folder name when Compose omits it. On a relevant push
+on Racknerd and photo server. The
+[Git Sync configuration](gitops.tofu) excludes controller stacks and
+Compose paths handed over to Doco-CD. It uses the Compose project name,
+or the folder name when Compose omits it. On a relevant push
 to `main`, GitHub Actions applies the sync configuration over WireGuard.
 Arcane polls `main` every five minutes. OpenTofu starts new projects on
 creation, and Git Sync leaves previously stopped projects stopped.
@@ -123,6 +124,10 @@ planned deletions or project renames.
   deliberate decommission to retire the stack. Provider deletion can
   remove project containers and networks and move the workspace into
   Arcane's trash.
+- For a Doco-CD handoff, disconnect the Git Sync in Arcane and exclude its
+  Compose path from discovery. Review the OpenTofu plan for a state-only
+  removal of the sync. Follow the [Doco-CD runbook](../../docker/photo-server/doco-cd/README.md#adopt-applications-and-manage-secrets)
+  before enabling deployment through the new controller.
 - Arcane guards against redeploying its own running project. Perform
   manager and agent upgrades through Arcane's upgrade action or from the
   host. Keep direct host access available for WireGuard, DNS, or reverse

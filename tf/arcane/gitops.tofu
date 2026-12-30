@@ -1,7 +1,11 @@
 locals {
   docker_root = "${path.module}/../../docker"
 
-  excluded_stacks = toset(["arcane", "arcane-agent"])
+  # Controllers are bootstrapped separately from Arcane's application syncs.
+  excluded_stacks = toset(["arcane", "arcane-agent", "doco-cd"])
+
+  # These Compose paths are being handed over to Doco-CD.
+  excluded_compose_paths = toset(["docker/photo-server/monopolygo-rewards/compose.yml"])
 
   compose_files = merge([
     for host in local.hosts : {
@@ -16,7 +20,21 @@ locals {
       name         = basename(dirname(path))
       project_name = coalesce(try(compose.name, null), basename(dirname(path)))
     }
-    if !contains(local.excluded_stacks, basename(dirname(path))) && !try(contains(local.excluded_stacks, compose.name), false)
+    if !contains(local.excluded_compose_paths, path) && !contains(local.excluded_stacks, basename(dirname(path))) && !try(contains(local.excluded_stacks, compose.name), false)
+  }
+}
+
+# OpenTofu cannot target a for_each instance directly with a removed block.
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/monopolygo-rewards/compose.yml"]
+  to   = arcane_gitops_sync.monopolygo_rewards_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.monopolygo_rewards_handoff
+
+  lifecycle {
+    destroy = false
   }
 }
 

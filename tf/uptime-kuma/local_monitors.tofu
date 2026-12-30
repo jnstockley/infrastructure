@@ -75,6 +75,28 @@ resource "uptimekuma_monitor_docker" "arcane-docker" {
   max_retries      = 0
 }
 
+resource "uptimekuma_monitor_docker" "doco-cd-docker" {
+  provider         = uptimekuma.local
+  name             = "Doco-CD Container"
+  docker_host_id   = uptimekuma_docker_host.local_socket.id
+  docker_container = "doco-cd"
+  interval         = 60
+  active           = true
+  parent           = uptimekuma_monitor_group.doco-cd-group.id
+  max_retries      = 3
+}
+
+resource "uptimekuma_monitor_docker" "doco-cd-apprise-docker" {
+  provider         = uptimekuma.local
+  name             = "Doco-CD Apprise Container"
+  docker_host_id   = uptimekuma_docker_host.local_socket.id
+  docker_container = "doco-cd-apprise"
+  interval         = 60
+  active           = true
+  parent           = uptimekuma_monitor_group.doco-cd-group.id
+  max_retries      = 3
+}
+
 resource "uptimekuma_monitor_docker" "arcane-tailscale-docker" {
   provider         = uptimekuma.local
   name             = "Tailscale Container"
@@ -600,6 +622,31 @@ resource "uptimekuma_monitor_http_json_query" "arcane-http" {
   active              = true
   parent              = uptimekuma_monitor_group.arcane-group.id
   max_retries         = 0
+}
+
+resource "uptimekuma_monitor_http_json_query" "doco-cd-http" {
+  provider       = uptimekuma.local
+  name           = "Doco-CD Health"
+  url            = "http://doco-cd:8080/v1/health"
+  json_path      = "$.details"
+  expected_value = "healthy"
+  interval       = 60
+  active         = true
+  parent         = uptimekuma_monitor_group.doco-cd-group.id
+  max_retries    = 3
+}
+
+resource "uptimekuma_monitor_http_json_query" "doco-cd-apprise-http" {
+  provider       = uptimekuma.local
+  name           = "Doco-CD Apprise Health"
+  url            = "http://doco-cd-apprise:8000/status"
+  json_path      = "$.status.details[0]"
+  expected_value = "OK"
+  headers        = jsonencode({ Accept = "application/json" })
+  interval       = 60
+  active         = true
+  parent         = uptimekuma_monitor_group.doco-cd-group.id
+  max_retries    = 3
 }
 
 resource "uptimekuma_monitor_http" "authentik-http" {
