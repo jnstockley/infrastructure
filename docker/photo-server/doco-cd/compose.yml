@@ -49,8 +49,7 @@ services:
       TZ: America/Chicago
       VERSION_CHECK_ENABLED: "false"
     env_file:
-      - path: /home/jackstockley/infrastructure/docker/photo-server/doco-cd/.env
-        format: raw
+      - /home/jackstockley/infrastructure/docker/photo-server/doco-cd/.env
     networks:
       # Use the project network for outbound Git traffic.
       default:
