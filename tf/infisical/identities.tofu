@@ -22,30 +22,6 @@ resource "infisical_project_identity" "infrastructure-project-identity" {
   ]
 }
 
-resource "infisical_identity" "python-starter-identity" {
-  name   = "GitHub python-starter"
-  role   = "no-access"
-  org_id = data.infisical_identity_details.current.organization.id
-}
-
-resource "infisical_identity_oidc_auth" "python-starter-oidc-auth" {
-  identity_id        = infisical_identity.python-starter-identity.id
-  oidc_discovery_url = "https://token.actions.githubusercontent.com"
-  bound_issuer       = "https://token.actions.githubusercontent.com"
-  bound_audiences    = ["https://github.com/jnstockley"]
-  bound_subject      = "repo:jnstockley/python-starter:environment:docker"
-}
-
-resource "infisical_project_identity" "python-starter-project-identity" {
-  project_id  = infisical_project.python-starter.id
-  identity_id = infisical_identity.python-starter-identity.id
-  roles = [
-    {
-      role_slug = "viewer"
-    }
-  ]
-}
-
 resource "infisical_identity" "airflow-identity" {
   name   = "GitHub airflow"
   role   = "no-access"
@@ -118,30 +94,6 @@ resource "infisical_project_identity" "bsn-project-identity" {
   ]
 }
 
-resource "infisical_identity" "email-to-calendar-identity" {
-  name   = "GitHub email-to-calendar"
-  role   = "no-access"
-  org_id = data.infisical_identity_details.current.organization.id
-}
-
-resource "infisical_identity_oidc_auth" "email-to-calendar-oidc-auth" {
-  identity_id        = infisical_identity.email-to-calendar-identity.id
-  oidc_discovery_url = "https://token.actions.githubusercontent.com"
-  bound_issuer       = "https://token.actions.githubusercontent.com"
-  bound_audiences    = ["https://github.com/jnstockley"]
-  bound_subject      = "repo:jnstockley/email-to-calendar:environment:(docker|sync)"
-}
-
-resource "infisical_project_identity" "email-to-calendar-project-identity" {
-  project_id  = infisical_project.email-to-calendar.id
-  identity_id = infisical_identity.email-to-calendar-identity.id
-  roles = [
-    {
-      role_slug = "viewer"
-    }
-  ]
-}
-
 resource "infisical_identity" "poetry-identity" {
   name   = "GitHub poetry"
   role   = "no-access"
@@ -183,30 +135,6 @@ resource "infisical_identity_oidc_auth" "secret-santa-oidc-auth" {
 resource "infisical_project_identity" "secret-santa-project-identity" {
   project_id  = infisical_project.secret-santa.id
   identity_id = infisical_identity.secret-santa-identity.id
-  roles = [
-    {
-      role_slug = "viewer"
-    }
-  ]
-}
-
-resource "infisical_identity" "web-scraper-identity" {
-  name   = "GitHub web-scraper"
-  role   = "no-access"
-  org_id = data.infisical_identity_details.current.organization.id
-}
-
-resource "infisical_identity_oidc_auth" "web-scraper-oidc-auth" {
-  identity_id        = infisical_identity.web-scraper-identity.id
-  oidc_discovery_url = "https://token.actions.githubusercontent.com"
-  bound_issuer       = "https://token.actions.githubusercontent.com"
-  bound_audiences    = ["https://github.com/jnstockley"]
-  bound_subject      = "repo:jnstockley/web-scraper:environment:(docker|sync)"
-}
-
-resource "infisical_project_identity" "web-scraper-project-identity" {
-  project_id  = infisical_project.web-scraper.id
-  identity_id = infisical_identity.web-scraper-identity.id
   roles = [
     {
       role_slug = "viewer"
