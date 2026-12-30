@@ -46,6 +46,7 @@ services:
       SELF_UPDATE_STRATEGY: applier
       # Poll Git for changes and let Renovate track new image releases.
       SCHEDULER_ENABLED: "false"
+      TZ: America/Chicago
       VERSION_CHECK_ENABLED: "false"
     env_file:
       - path: /home/jackstockley/infrastructure/docker/photo-server/doco-cd/.env
