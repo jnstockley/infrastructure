@@ -1,0 +1,103 @@
+---
+name: doco-cd
+services:
+  doco-cd:
+    # Renovate opens updates to this tag and digest. A merge to main drives deployment.
+    image: ghcr.io/kimdre/doco-cd:0.146.0@sha256:f1e08e724653f290d4dc5fd08bcf9dd93bd538993eb1917d86e9331be4b73ad6
+    container_name: doco-cd
+    depends_on:
+      doco-cd-apprise:
+        condition: service_healthy
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/data
+      # Make the host checkout's dotenv available while deploying from Git artifacts.
+      - type: bind
+        source: /home/jackstockley/infrastructure/docker/photo-server/doco-cd
+        target: /home/jackstockley/infrastructure/docker/photo-server/doco-cd
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      # Send results to the private Apprise API. The dotenv supplies the Talk destination.
+      APPRISE_API_URL: http://doco-cd-apprise:8000/notify/
+      APPRISE_NOTIFY_BODY_TEMPLATE: |
+        {{ .DefaultBody }}
+        host: photo-server
+      APPRISE_NOTIFY_LEVEL: success
+      # Alert after two consecutive poll failures. Deployment failures alert immediately.
+      APPRISE_NOTIFY_POLL_FAILURE_THRESHOLD: "2"
+      APPRISE_NOTIFY_REPEAT_INTERVAL: 1h
+      # Kuma checks HTTP over the private network. Metrics stay on loopback.
+      HTTP_PORT: "8080"
+      METRICS_BIND_ADDRESS: 127.0.0.1
+      POLL_CONFIG: |
+        - url: https://github.com/jnstockley/infrastructure.git
+          reference: main
+          target: photo-server
+          interval: 5m
+      # The client ID is public. The client secret comes from the host's dotenv.
+      SECRET_PROVIDER: infisical
+      SECRET_PROVIDER_CLIENT_ID: "17cdb1be-e9a1-466c-9e19-ec9889ebd24c"
+      # Reach Infisical directly over the shared private Docker network.
+      SECRET_PROVIDER_SITE_URL: http://infisical-backend:8080
+      # An applier replaces the fixed-name controller and waits for its health check.
+      SELF_UPDATE_ENABLED: "true"
+      SELF_UPDATE_STRATEGY: applier
+      # Poll Git for changes and let Renovate track new image releases.
+      SCHEDULER_ENABLED: "false"
+      VERSION_CHECK_ENABLED: "false"
+    env_file:
+      - path: /home/jackstockley/infrastructure/docker/photo-server/doco-cd/.env
+        format: raw
+    networks:
+      # Use the project network for outbound Git traffic.
+      default:
+        gw_priority: 1
+      private: {}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+  doco-cd-apprise:
+    image: caronc/apprise:2.4.0@sha256:f45f635d939ec647b5f99a410020ee8fc17eea122290137072d3b5825af0703f
+    container_name: doco-cd-apprise
+    environment:
+      # Restrict this API instance to stateless Nextcloud Talk notifications.
+      APPRISE_ALLOW_SERVICES: nctalks
+      APPRISE_API_ONLY: "yes"
+      APPRISE_ATTACH_SIZE: "0"
+      APPRISE_STATEFUL_MODE: disabled
+      APPRISE_WORKER_COUNT: "1"
+    networks:
+      default:
+        gw_priority: 1
+      private: {}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  private:
+    name: private
+    internal: true
+    external: true
+    enable_ipv4: true
+    enable_ipv6: true
+
+volumes:
+  data:
+    # Bootstrap creates this volume. Self-updates reuse its artifacts and state.
+    name: doco-cd_data
+    external: true

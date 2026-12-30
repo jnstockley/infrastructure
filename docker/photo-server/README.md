@@ -18,6 +18,7 @@ for image versions, ports, mounts, and environment requirements.
 | [beszel](beszel/compose.yml) | Monitoring hub and local agent; private agent network and photo disk metrics. |
 | [bitwarden](bitwarden/compose.yml) | Bitwarden Lite vault with persistent `data/`. |
 | [bsn](bsn/compose.yml) | Social notification worker with local data and logs. |
+| [doco-cd](doco-cd/compose.yml) | GitOps controller using Infisical for deployment secrets and Apprise for Nextcloud Talk notifications. |
 | [forgejo](forgejo/compose.yml) | Git hosting with persistent `data/`; users and mirrors managed under `tf/forgejo`. |
 | [immich](immich/compose.yml) | Photo server, machine learning, dedicated vector-enabled PostgreSQL, and shared Redis. |
 | [infisical](infisical/compose.yml) | Secret management backend using shared Redis and environment-provided database settings. |
@@ -124,6 +125,10 @@ FILES=docker/photo-server/immich/compose.yml uv run pytest tests/test_containers
 [Arcane](../../tf/arcane/README.md) deploys Compose projects and syncs
 tracked stack files. After deployment, inspect `ps`, logs, and application
 health through the intended ingress route.
+
+[Doco-CD](doco-cd/README.md) polls the photo-server target in Git and
+manages its own stack. Follow that runbook for provisioning, bootstrap,
+and operating the controller.
 
 ## Persistence and runbooks
 

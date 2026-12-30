@@ -34,10 +34,13 @@ flowchart TD
     Review[PR to main] --> Lint[Changed-type lint and security scans]
     Main[Push to main] --> Tofu[Reconcile Arcane Git Syncs over WireGuard]
     Main --> Arcane[Arcane polls main every five minutes]
+    Main --> Doco[Doco-CD polls the photo-server target every five minutes]
 ```
 
-Arcane Git Sync deploys Racknerd and photo server Compose projects.
-See the [Arcane deployment guide](../tf/arcane/README.md) for setup.
+Arcane Git Sync deploys Racknerd and photo-server application projects.
+Doco-CD deploys its own project from the photo-server target.
+See the [Arcane deployment guide](../tf/arcane/README.md) and the
+[Doco-CD runbook](../docker/photo-server/doco-cd/README.md) for setup.
 Synology is outside this deployment flow.
 
 ## OpenTofu execution
