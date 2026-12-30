@@ -153,7 +153,7 @@ docker logs --tail 100 doco-cd-apprise
 
 In local Uptime Kuma, check that the Doco-CD group reports both container
 checks and both HTTP checks up. Doco-CD's `/v1/health` should return
-`details: healthy`. Apprise's `/status` should return `OK` in
+`content: healthy`. Apprise's `/status` should return `OK` in
 `status.details` when requested as JSON.
 
 The bootstrap command reports its result at the console. After bootstrap,
