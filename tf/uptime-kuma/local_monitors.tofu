@@ -628,7 +628,7 @@ resource "uptimekuma_monitor_http_json_query" "doco-cd-http" {
   provider       = uptimekuma.local
   name           = "Doco-CD Health"
   url            = "http://doco-cd:8080/v1/health"
-  json_path      = "$.details"
+  json_path      = "$.content"
   expected_value = "healthy"
   interval       = 60
   active         = true
