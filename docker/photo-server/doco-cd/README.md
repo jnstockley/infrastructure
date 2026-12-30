@@ -66,7 +66,7 @@ deployment notification.
 ### 2. Prepare photo-server
 
 Use the host console. Have a local Docker Engine, Docker Compose with
-`gw_priority` and raw `env_file` support, Bash, `jq`, and a clean checkout
+`gw_priority` support, Bash, `jq`, and a clean checkout
 of the reviewed `main` revision at `/home/jackstockley/infrastructure`.
 Check that local Uptime Kuma and the Infisical backend
 are attached to the existing Docker network named `private`. The host
@@ -81,9 +81,9 @@ test -e .env || install -m 0600 -o root -g root .env.example .env
 ```
 
 Fill in the two values using your approved secret transfer method. Keep
-`.env` owned by `root:root` with mode `0600`. Compose reads values as
-written, so enter them without shell quotes. Doco-CD mounts the project
-directory read-only to read the host file during self-updates.
+`.env` owned by `root:root` with mode `0600`. Keep the single quotes in
+the example so Compose reads the values literally. Doco-CD mounts the
+project directory read-only to read the host file during self-updates.
 
 | Variable in `.env` | Contents |
 | --- | --- |
