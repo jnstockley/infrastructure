@@ -29,8 +29,7 @@ compose_files:
 external_secrets:
   EXPECTED_USERNAME: "a373e6e7-2829-40c0-b508-7f8547d96da3:photo-server:/EXPECTED_USERNAME"
   APPRISE_URL: "a373e6e7-2829-40c0-b508-7f8547d96da3:photo-server:/APPRISE_URL"
-# Enable after the Infisical mappings are ready and Arcane has released the sync.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false

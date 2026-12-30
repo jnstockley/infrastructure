@@ -2,10 +2,38 @@
 name: monopolygo-rewards
 services:
   monopolygo-rewards:
-    image: jnstockley/monopolygo-rewards:20261111230253.dev@sha256:df4ca4e1cf65e4a4338508db72015a98a5d48936fb0cb1befd6a0198883156b5
+    image: jnstockley/monopolygo-rewards:v1.0.3@sha256:737b7a46d456dedcc3991c94162478bbef68ea6c89eb05e18e09467dd8edae3a
     container_name: monoplygo-rewards
     volumes:
       - /home/jackstockley/infrastructure/docker/photo-server/monopolygo-rewards/data:/app/data
       - /home/jackstockley/infrastructure/docker/photo-server/monopolygo-rewards/logs:/app/logs
-    env_file: .env
+    environment:
+      # Doco-CD supplies these from Infisical. Local Compose can read the .env file.
+      EXPECTED_USERNAME: "${EXPECTED_USERNAME:?Set EXPECTED_USERNAME}"
+      APPRISE_URL: "${APPRISE_URL:-}"
+      CHECK_INTERVAL: auto
+      FALLBACK_INTERVAL: 15m
+      RESET_BUFFER: 90s
+      ERROR_RETRY_INTERVAL: 5m
+      ERROR_RETRY_MAX_INTERVAL: 1h
+      AUTH_RETRY_INTERVAL: 1h
+      WHEEL_ENABLED: "true"
+      GIFT_ENABLED: "true"
+      HEADLESS: "true"
+      ACTION_TIMEOUT: 15s
+      NAVIGATION_TIMEOUT: 45s
+      READINESS_TIMEOUT: 45s
+      RUN_TIMEOUT: 5m
+      SHUTDOWN_TIMEOUT: 20s
+      DATA_DIR: ./data
+      SESSION_FILE: session.cookies
+      ARTIFACT_DIR: ./artifacts
+      ARTIFACTS_ENABLED: "true"
+      ARTIFACT_RETENTION_DAYS: "7"
+      LOG_LEVEL: INFO
+      LOG_DIR: ""
+      TZ: America/Chicago
+      APPRISE_NOTIFY_ON: all
+      APPRISE_TIMEOUT: 10s
     restart: unless-stopped
+    stop_grace_period: 30s
