@@ -2,7 +2,7 @@
 name: mcp-hub
 services:
   mcp-hub:
-    image: samanhappy/mcphub:1.4.2@sha256:d89d54058a66fdf72233a83c2e0ac6202096a2d3e50c8bae12f53ac9875d3922
+    image: samanhappy/mcphub:1.4.3@sha256:fceeb036bce3afc507aa4b23f00eb3d8b454d059be66251b4d8fce48d7b46221
     container_name: mcp-hub
     volumes:
       - /home/jackstockley/infrastructure/docker/photo-server/mcp-hub/data:/app/data
