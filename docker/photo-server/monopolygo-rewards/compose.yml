@@ -2,7 +2,7 @@
 name: monopolygo-rewards
 services:
   monopolygo-rewards:
-    image: jnstockley/monopolygo-rewards:v1.0.3@sha256:737b7a46d456dedcc3991c94162478bbef68ea6c89eb05e18e09467dd8edae3a
+    image: jnstockley/monopolygo-rewards:v1.0.4@sha256:6e3238fba244dcf18b8177214eb096914bde4bbda7da632d258e3760ce3e2f14
     container_name: monoplygo-rewards
     volumes:
       - /home/jackstockley/infrastructure/docker/photo-server/monopolygo-rewards/data:/app/data
