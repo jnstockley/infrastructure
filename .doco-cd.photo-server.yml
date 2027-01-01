@@ -101,8 +101,7 @@ compose_files:
 external_secrets:
   ENCRYPTION_KEY: "334d7f33-df7f-48b2-806f-b2df80f041be:photo-server:/ENCRYPTION_KEY"
   UNIFI_API_KEY: "334d7f33-df7f-48b2-806f-b2df80f041be:photo-server:/UNIFI_API_KEY"
-# Enable after both secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
