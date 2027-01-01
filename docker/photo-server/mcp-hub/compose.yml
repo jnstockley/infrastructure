@@ -26,8 +26,12 @@ services:
       - BETTER_AUTH_OIDC_PKCE=true
       - BETTER_AUTH_DISABLE_PASSWORD_LOGIN=true
       - OIDC_CLIENT_ID=VhrFmHRms80fekupMJIpdxvio8Y5yA-7CIhIrXcp
-    env_file:
-      - .env
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
+      - DB_URL=${DB_URL:?DB_URL is required}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - MCPHUB_CREDENTIAL_ENCRYPTION_KEY=${MCPHUB_CREDENTIAL_ENCRYPTION_KEY:?MCPHUB_CREDENTIAL_ENCRYPTION_KEY is required}
+      - OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET:?OIDC_CLIENT_SECRET is required}
     networks:
       - proxy
       - private
