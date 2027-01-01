@@ -65,8 +65,7 @@ compose_files:
 external_secrets:
   MCP_AUTH_TOKEN: "7d1a1caf-3051-4d1c-a74d-96caeb8390dc:photo-server:/MCP_AUTH_TOKEN"
   UNIFI_API_KEY: "7d1a1caf-3051-4d1c-a74d-96caeb8390dc:photo-server:/UNIFI_API_KEY"
-# Enable after both secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
