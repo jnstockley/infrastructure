@@ -6,6 +6,7 @@ locals {
 
   # These Compose paths are being handed over to Doco-CD.
   excluded_compose_paths = toset([
+    "docker/photo-server/forgejo/compose.yml",
     "docker/photo-server/jellyfin/compose.yml",
     "docker/photo-server/mcp-hub/compose.yml",
     "docker/photo-server/monopolygo-rewards/compose.yml",
@@ -104,6 +105,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.mcp_hub_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/forgejo/compose.yml"]
+  to   = arcane_gitops_sync.forgejo_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.forgejo_handoff
 
   lifecycle {
     destroy = false
