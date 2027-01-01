@@ -5,7 +5,10 @@ locals {
   excluded_stacks = toset(["arcane", "arcane-agent", "doco-cd"])
 
   # These Compose paths are being handed over to Doco-CD.
-  excluded_compose_paths = toset(["docker/photo-server/monopolygo-rewards/compose.yml"])
+  excluded_compose_paths = toset([
+    "docker/photo-server/monopolygo-rewards/compose.yml",
+    "docker/photo-server/pve-ups/compose.yml",
+  ])
 
   compose_files = merge([
     for host in local.hosts : {
@@ -32,6 +35,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.monopolygo_rewards_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/pve-ups/compose.yml"]
+  to   = arcane_gitops_sync.pve_ups_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.pve_ups_handoff
 
   lifecycle {
     destroy = false

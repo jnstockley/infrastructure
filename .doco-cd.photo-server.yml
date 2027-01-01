@@ -38,3 +38,20 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: pve-ups
+context: default
+reference: main
+working_dir: docker/photo-server/pve-ups
+compose_files:
+  - compose.yml
+# Enable after the Arcane Git Sync is disconnected.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m
