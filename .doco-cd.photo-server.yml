@@ -125,8 +125,7 @@ external_secrets:
   JWT_SECRET: "de914133-ff60-4aed-9764-86c857001905:photo-server:/JWT_SECRET"
   MCPHUB_CREDENTIAL_ENCRYPTION_KEY: "de914133-ff60-4aed-9764-86c857001905:photo-server:/MCPHUB_CREDENTIAL_ENCRYPTION_KEY"
   OIDC_CLIENT_SECRET: "de914133-ff60-4aed-9764-86c857001905:photo-server:/OIDC_CLIENT_SECRET"
-# Enable after the secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
