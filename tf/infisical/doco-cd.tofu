@@ -3,6 +3,7 @@ locals {
   doco_cd_stacks = {
     monopolygo-rewards = ["photo-server"]
     unifi-mcp          = ["photo-server"]
+    unifi-toolkit      = ["photo-server"]
   }
 
   doco_cd_environments = {
