@@ -10,6 +10,7 @@ locals {
     "docker/photo-server/monopolygo-rewards/compose.yml",
     "docker/photo-server/pve-ups/compose.yml",
     "docker/photo-server/unifi-mcp/compose.yml",
+    "docker/photo-server/unifi-toolkit/compose.yml",
   ])
 
   compose_files = merge([
@@ -76,6 +77,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.jellyfin_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/unifi-toolkit/compose.yml"]
+  to   = arcane_gitops_sync.unifi_toolkit_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.unifi_toolkit_handoff
 
   lifecycle {
     destroy = false

@@ -13,8 +13,9 @@ services:
       - STALKER_REFRESH_INTERVAL=60
       - UNIFI_VERIFY_SSL=true
       - DOMAIN=unifi-toolkit.local.jstockley.com
-    env_file:
-      - .env
+      - UNIFI_CONTROLLER_URL=https://unifi.local.jstockley.com
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?ENCRYPTION_KEY is required}
+      - UNIFI_API_KEY=${UNIFI_API_KEY:?UNIFI_API_KEY is required}
     networks:
       - private
       - bridge
