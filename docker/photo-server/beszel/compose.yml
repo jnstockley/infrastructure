@@ -11,8 +11,6 @@ services:
       - DISABLE_PASSWORD_AUTH=true
       - TZ=America/Chicago
       - BESZEL_HUB_MCP=true
-      - PROXMOX_URL=https://proxmox.local.jstockley.com
-      - PROXMOX_NODE=proxmox
     networks:
       - proxy
       - beszel-agent
@@ -37,6 +35,9 @@ services:
       - PGID=1000
       - TZ=America/Chicago
       - LISTEN=45876
+      - PROXMOX_URL=https://proxmox.local.jstockley.com
+      - PROXMOX_NODE=proxmox
+      - PROXMOX_INSECURE_TLS=false
     env_file:
       - .env
     networks:
