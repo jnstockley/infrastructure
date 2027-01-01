@@ -147,8 +147,7 @@ external_secrets:
   FORGEJO__mailer__FROM: "f6dbdeb8-9581-441e-a4b8-e514e618182d:photo-server:/FORGEJO__mailer__FROM"
   FORGEJO__mailer__PASSWD: "f6dbdeb8-9581-441e-a4b8-e514e618182d:photo-server:/FORGEJO__mailer__PASSWD"
   FORGEJO__mailer__USER: "f6dbdeb8-9581-441e-a4b8-e514e618182d:photo-server:/FORGEJO__mailer__USER"
-# Enable after the secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
