@@ -5,6 +5,7 @@ services:
     image: syncthing/syncthing:2.2.0@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078
     container_name: syncthing
     volumes:
+      - syncthing-root:/var/syncthing
       - /home/jackstockley/infrastructure/docker/photo-server/syncthing/config:/var/syncthing/config
       - /mnt/photos/:/var/syncthing/photos
       - /home/jackstockley/infrastructure/docker/photo-server:/var/syncthing/docker
@@ -36,6 +37,12 @@ services:
     hostname: syncthing_photo_server
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  syncthing-root:
+    # Reattach the existing image-created volume when Compose adopts Syncthing.
+    name: 3d9cf3b9e5eab11824b7075420c9d2e98cfedde81899e47c67757f2afa7dc6da
+    external: true
 
 networks:
   proxy:
