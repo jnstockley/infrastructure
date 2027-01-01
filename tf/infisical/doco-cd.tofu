@@ -2,6 +2,7 @@ locals {
   # Register stacks as they migrate and add a host when it needs its own values.
   doco_cd_stacks = {
     monopolygo-rewards = ["photo-server"]
+    unifi-mcp          = ["photo-server"]
   }
 
   doco_cd_environments = {
