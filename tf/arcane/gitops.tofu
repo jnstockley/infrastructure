@@ -8,6 +8,7 @@ locals {
   excluded_compose_paths = toset([
     "docker/photo-server/monopolygo-rewards/compose.yml",
     "docker/photo-server/pve-ups/compose.yml",
+    "docker/photo-server/unifi-mcp/compose.yml",
   ])
 
   compose_files = merge([
@@ -48,6 +49,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.pve_ups_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/unifi-mcp/compose.yml"]
+  to   = arcane_gitops_sync.unifi_mcp_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.unifi_mcp_handoff
 
   lifecycle {
     destroy = false

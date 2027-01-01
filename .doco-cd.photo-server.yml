@@ -54,3 +54,24 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: unifi-mcp
+context: default
+reference: main
+working_dir: docker/photo-server/unifi-mcp
+compose_files:
+  - compose.yml
+# Resolve these from the root of deploy-unifi-mcp / photo-server.
+external_secrets:
+  MCP_AUTH_TOKEN: "7d1a1caf-3051-4d1c-a74d-96caeb8390dc:photo-server:/MCP_AUTH_TOKEN"
+  UNIFI_API_KEY: "7d1a1caf-3051-4d1c-a74d-96caeb8390dc:photo-server:/UNIFI_API_KEY"
+# Enable after both secrets are available and the Arcane Git Sync is disconnected.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m
