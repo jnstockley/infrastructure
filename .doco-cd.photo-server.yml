@@ -45,8 +45,7 @@ reference: main
 working_dir: docker/photo-server/pve-ups
 compose_files:
   - compose.yml
-# Enable after the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
