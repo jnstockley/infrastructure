@@ -10,6 +10,9 @@ services:
       - APP_URL=https://stats.local.jstockley.com
       - DISABLE_PASSWORD_AUTH=true
       - TZ=America/Chicago
+      - BESZEL_HUB_MCP=true
+      - PROXMOX_URL=https://proxmox.local.jstockley.com
+      - PROXMOX_NODE=proxmox
     networks:
       - proxy
       - beszel-agent
