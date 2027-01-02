@@ -211,3 +211,29 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: mend
+context: default
+reference: main
+working_dir: docker/photo-server/mend
+compose_files:
+  - compose.yml
+# Resolve these from the root of deploy-mend / photo-server.
+external_secrets:
+  DHI_USERNAME: "4d0b46b0-5755-46bc-94cd-7fa0be0d422e:photo-server:/DHI_USERNAME"
+  DHI_PASSWORD: "4d0b46b0-5755-46bc-94cd-7fa0be0d422e:photo-server:/DHI_PASSWORD"
+  MEND_RNV_GITHUB_COM_TOKEN: "4d0b46b0-5755-46bc-94cd-7fa0be0d422e:photo-server:/MEND_RNV_GITHUB_COM_TOKEN"
+  MEND_RNV_LICENSE_KEY: "4d0b46b0-5755-46bc-94cd-7fa0be0d422e:photo-server:/MEND_RNV_LICENSE_KEY"
+  MEND_RNV_SERVER_API_SECRET: "4d0b46b0-5755-46bc-94cd-7fa0be0d422e:photo-server:/MEND_RNV_SERVER_API_SECRET"
+  MEND_RNV_WEBHOOK_SECRET: "4d0b46b0-5755-46bc-94cd-7fa0be0d422e:photo-server:/MEND_RNV_WEBHOOK_SECRET"
+  PGPASSWORD: "4d0b46b0-5755-46bc-94cd-7fa0be0d422e:photo-server:/PGPASSWORD"
+# Enable after the secrets are available and the Arcane Git Sync is disconnected.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m

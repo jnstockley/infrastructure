@@ -11,8 +11,22 @@ services:
     environment:
       LOG_LEVEL: debug
       MEND_RNV_ACCEPT_TOS: Y
-    env_file:
-      - .env
+      MEND_RNV_ADMIN_API_ENABLED: "true"
+      MEND_RNV_DATA_HANDLER_TYPE: postgresql
+      MEND_RNV_GITHUB_APP_ID: "1024213"
+      MEND_RNV_GITHUB_PEM_FILE_PATH: /certs/stockley-renovate.2024-10-13.private-key.pem
+      MEND_RNV_PLATFORM: github
+      PGDATABASE: mend
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: mend
+      DHI_USERNAME: ${DHI_USERNAME:?Set the DHI registry username}
+      DHI_PASSWORD: ${DHI_PASSWORD:?Set the DHI registry password}
+      MEND_RNV_GITHUB_COM_TOKEN: ${MEND_RNV_GITHUB_COM_TOKEN:?Set the Mend GitHub token}
+      MEND_RNV_LICENSE_KEY: ${MEND_RNV_LICENSE_KEY:?Set the Mend license key}
+      MEND_RNV_SERVER_API_SECRET: ${MEND_RNV_SERVER_API_SECRET:?Set the Mend API secret}
+      MEND_RNV_WEBHOOK_SECRET: ${MEND_RNV_WEBHOOK_SECRET:?Set the Mend webhook secret}
+      PGPASSWORD: ${PGPASSWORD:?Set the Mend PostgreSQL password}
     networks:
       - proxy
       - private
