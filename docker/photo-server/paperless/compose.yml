@@ -9,20 +9,31 @@ services:
     volumes:
       - /home/jackstockley/infrastructure/docker/photo-server/paperless/media/documents/archive:/mnt/source:ro
       - /home/jackstockley/infrastructure/docker/photo-server/paperless/nc-sync-logs/:/var/log/
-    environment:
-      - USERMAP_UID=1000
-      - USERMAP_GID=1000
-      - PAPERLESS_TIME_ZONE=America/Chicago
-      - PAPERLESS_OCR_LANGUAGE=eng
-      - PAPERLESS_REDIS=redis://redis:6379/2
-      - PAPERLESS_FILENAME_FORMAT={{ created_year }}/{{ title }}
-      - PAPERLESS_ENABLE_ALLAUTH=true
-      - PAPERLESS_APPS=allauth.socialaccount.providers.openid_connect
-      - PAPERLESS_AUTO_LOGIN=true
-      - PAPERLESS_AUTO_CREATE=true
-      - TZ=America/Chicago
-    env_file:
-      - .env
+    environment: &paperless-environment
+      PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+      PAPERLESS_AUTO_CREATE: "true"
+      PAPERLESS_AUTO_LOGIN: "true"
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: postgres
+      PAPERLESS_DBNAME: paperless
+      PAPERLESS_DBPASS: ${PAPERLESS_DBPASS:?Set PAPERLESS_DBPASS}
+      PAPERLESS_DBPORT: "5432"
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_ENABLE_ALLAUTH: "true"
+      PAPERLESS_FILENAME_FORMAT: "{{ created_year }}/{{ title }}"
+      PAPERLESS_LOGOUT_REDIRECT_URL: https://idp.jstockley.com/application/o/paperless/end-session/
+      PAPERLESS_OCR_LANGUAGE: eng
+      PAPERLESS_REDIS: redis://redis:6379/2
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:?Set PAPERLESS_SECRET_KEY}
+      PAPERLESS_SOCIALACCOUNT_PROVIDERS: ${PAPERLESS_SOCIALACCOUNT_PROVIDERS:?Set PAPERLESS_SOCIALACCOUNT_PROVIDERS}
+      PAPERLESS_TIME_ZONE: America/Chicago
+      PAPERLESS_URL: https://paperless.local.jstockley.com
+      TZ: America/Chicago
+      USERMAP_GID: "1000"
+      USERMAP_UID: "1000"
+      WEBDRIVE_PASSWORD: ${WEBDRIVE_PASSWORD:?Set WEBDRIVE_PASSWORD}
+      WEBDRIVE_URL: ${WEBDRIVE_URL:?Set WEBDRIVE_URL}
+      WEBDRIVE_USER: ${WEBDRIVE_USER:?Set WEBDRIVE_USER}
     restart: unless-stopped
     cap_add:
       - SYS_ADMIN
@@ -39,20 +50,7 @@ services:
       - /home/jackstockley/infrastructure/docker/photo-server/paperless/media:/usr/src/paperless/media
       - /home/jackstockley/infrastructure/docker/photo-server/paperless/export:/usr/src/paperless/export
       - /home/jackstockley/infrastructure/docker/photo-server/paperless/consume:/usr/src/paperless/consume
-    environment:
-      - USERMAP_UID=1000
-      - USERMAP_GID=1000
-      - PAPERLESS_TIME_ZONE=America/Chicago
-      - PAPERLESS_OCR_LANGUAGE=eng
-      - PAPERLESS_REDIS=redis://redis:6379/2
-      - PAPERLESS_FILENAME_FORMAT={{ created_year }}/{{ title }}
-      - PAPERLESS_ENABLE_ALLAUTH=true
-      - PAPERLESS_APPS=allauth.socialaccount.providers.openid_connect
-      - PAPERLESS_AUTO_LOGIN=true
-      - PAPERLESS_AUTO_CREATE=true
-      - TZ=America/Chicago
-    env_file:
-      - .env
+    environment: *paperless-environment
     networks:
       - proxy
       - private
