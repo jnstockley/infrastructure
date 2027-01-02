@@ -287,3 +287,36 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: airflow
+context: default
+reference: main
+working_dir: docker/photo-server/airflow
+compose_files:
+  - compose.yml
+# Resolve these from the root of deploy-airflow / photo-server.
+external_secrets:
+  AIRFLOW_VAR_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_API_KEY"
+  AIRFLOW_VAR_BACKUP_BACKUP_SERVER_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_BACKUP_BACKUP_SERVER_API_KEY"
+  AIRFLOW_VAR_BACKUP_CHICAGO_HOME_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_BACKUP_CHICAGO_HOME_API_KEY"
+  AIRFLOW_VAR_BACKUP_IOWA_HOME_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_BACKUP_IOWA_HOME_API_KEY"
+  AIRFLOW_VAR_BACKUP_RACKNERD_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_BACKUP_RACKNERD_API_KEY"
+  AIRFLOW_VAR_BACKUP_SYNOLOGY_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_BACKUP_SYNOLOGY_API_KEY"
+  AIRFLOW_VAR_CLIENT_SECRET: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_CLIENT_SECRET"
+  AIRFLOW_VAR_CLOUDFLARE_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_CLOUDFLARE_API_KEY"
+  AIRFLOW_VAR_DNS_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_DNS_API_KEY"
+  AIRFLOW_VAR_SPEEDTEST_IOWA_API_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW_VAR_SPEEDTEST_IOWA_API_KEY"
+  AIRFLOW__API_AUTH__JWT_SECRET: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW__API_AUTH__JWT_SECRET"
+  AIRFLOW__API__SECRET_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW__API__SECRET_KEY"
+  AIRFLOW__CORE__FERNET_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW__CORE__FERNET_KEY"
+  AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"
+# Enable after the secrets are available and the Arcane Git Sync is disconnected.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m

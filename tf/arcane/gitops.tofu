@@ -6,6 +6,7 @@ locals {
 
   # These Compose paths are being handed over to Doco-CD.
   excluded_compose_paths = toset([
+    "docker/photo-server/airflow/compose.yml",
     "docker/photo-server/beszel/compose.yml",
     "docker/photo-server/bitwarden/compose.yml",
     "docker/photo-server/forgejo/compose.yml",
@@ -202,6 +203,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.paperless_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/airflow/compose.yml"]
+  to   = arcane_gitops_sync.airflow_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.airflow_handoff
 
   lifecycle {
     destroy = false
