@@ -332,7 +332,7 @@ external_secrets:
   INIT_PASSWORD: "00b89c79-30c6-402f-b76f-69c2103d306f:photo-server:/INIT_PASSWORD"
   INIT_USERNAME: "00b89c79-30c6-402f-b76f-69c2103d306f:photo-server:/INIT_USERNAME"
   OAUTH_OIDC_CLIENT_SECRET: "00b89c79-30c6-402f-b76f-69c2103d306f:photo-server:/OAUTH_OIDC_CLIENT_SECRET"
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false

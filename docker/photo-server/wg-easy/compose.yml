@@ -11,8 +11,9 @@ services:
     environment:
       - TZ=America/Chicago
       # Unattended first-run setup (ignored once the DB exists).
-      # INIT_USERNAME / INIT_PASSWORD come from .env
       - INIT_ENABLED=true
+      - INIT_USERNAME=${INIT_USERNAME:?Set INIT_USERNAME}
+      - INIT_PASSWORD=${INIT_PASSWORD:?Set INIT_PASSWORD}
       - INIT_HOST=iowa.vpn.jstockley.com
       - INIT_PORT=51822
       # AdGuard Home's static IP on the `wg` network
@@ -21,8 +22,8 @@ services:
       - INIT_IPV6_CIDR=fd42:42:42::/64
       # Only trust Traefik's forwarded headers, set to the `proxy` subnet:
       - TRUSTED_PROXIES=172.18.0.0/16,fd6e:3ea9:a697:1::/64
-    env_file:
-      - .env
+      - OAUTH_OIDC_CLIENT_ID=1AZvHSHwm3HzOnTThq7LPkcBz7ADfmkNEy5S7OtW
+      - OAUTH_OIDC_CLIENT_SECRET=${OAUTH_OIDC_CLIENT_SECRET:?Set OAUTH_OIDC_CLIENT_SECRET}
     ports:
       - '0.0.0.0:51822:51822/udp'
       - '[::]:51822:51822/udp'
