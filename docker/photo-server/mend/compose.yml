@@ -11,8 +11,9 @@ services:
     environment:
       LOG_LEVEL: debug
       MEND_RNV_ACCEPT_TOS: Y
-    env_file:
-      - .env
+      DHI_USERNAME: ${DHI_USERNAME:?Set the DHI registry username}
+      DHI_PASSWORD: ${DHI_PASSWORD:?Set the DHI registry password}
+      MEND_RNV_GITHUB_COM_TOKEN: ${MEND_RNV_GITHUB_COM_TOKEN:?Set the Mend GitHub token}
     networks:
       - proxy
       - private

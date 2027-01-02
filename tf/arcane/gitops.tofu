@@ -10,6 +10,7 @@ locals {
     "docker/photo-server/forgejo/compose.yml",
     "docker/photo-server/jellyfin/compose.yml",
     "docker/photo-server/mcp-hub/compose.yml",
+    "docker/photo-server/mend/compose.yml",
     "docker/photo-server/monopolygo-rewards/compose.yml",
     "docker/photo-server/pve-ups/compose.yml",
     "docker/photo-server/syncthing/compose.yml",
@@ -160,6 +161,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.uptime_kuma_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/mend/compose.yml"]
+  to   = arcane_gitops_sync.mend_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.mend_handoff
 
   lifecycle {
     destroy = false
