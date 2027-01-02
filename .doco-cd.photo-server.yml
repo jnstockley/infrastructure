@@ -278,8 +278,7 @@ external_secrets:
   WEBDRIVE_PASSWORD: "32c346ec-5287-40d1-a03b-99272e310de7:photo-server:/WEBDRIVE_PASSWORD"
   WEBDRIVE_URL: "32c346ec-5287-40d1-a03b-99272e310de7:photo-server:/WEBDRIVE_URL"
   WEBDRIVE_USER: "32c346ec-5287-40d1-a03b-99272e310de7:photo-server:/WEBDRIVE_USER"
-# Enable after the secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
