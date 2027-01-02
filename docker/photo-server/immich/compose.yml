@@ -1,4 +1,13 @@
 ---
+x-immich-environment: &immich-environment
+  DB_DATABASE_NAME: immich
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+  DB_USERNAME: postgres
+  REDIS_DBINDEX: 1
+  REDIS_HOSTNAME: redis
+  REDIS_PORT: 6379
+  TZ: America/Chicago
+
 name: immich
 services:
   database:
@@ -7,16 +16,11 @@ services:
     volumes:
       - /home/jackstockley/infrastructure/docker/photo-server/immich/postgres:/var/lib/postgresql/data
     environment:
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_DB: ${DB_DATABASE_NAME}
+      <<: *immich-environment
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
       POSTGRES_INITDB_ARGS: '--data-checksums'
-      TZ: America/Chicago
-      REDIS_HOSTNAME: redis
-      REDIS_PORT: 6379
-      REDIS_DBINDEX: 1
-    env_file:
-      - .env
     networks:
       - private
     restart: always
@@ -37,13 +41,7 @@ services:
         condition: service_healthy
     volumes:
       - model-cache:/cache
-    environment:
-      - TZ=America/Chicago
-      - REDIS_HOSTNAME=redis
-      - REDIS_PORT=6379
-      - REDIS_DBINDEX=1
-    env_file:
-      - .env
+    environment: *immich-environment
     networks:
       - private
     restart: unless-stopped
@@ -67,13 +65,7 @@ services:
       - /home/jackstockley/infrastructure/docker/photo-server/immich/cache:/cache
       - /etc/localtime:/etc/localtime:ro
       - /home/jackstockley/infrastructure/docker/photo-server/immich/healthcheck.js:/healthcheck/healthcheck.js
-    environment:
-      - TZ=America/Chicago
-      - REDIS_HOSTNAME=redis
-      - REDIS_PORT=6379
-      - REDIS_DBINDEX=1
-    env_file:
-      - .env
+    environment: *immich-environment
     networks:
       - proxy
       - private
