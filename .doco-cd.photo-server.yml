@@ -236,3 +236,31 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: bitwarden
+context: default
+reference: main
+working_dir: docker/photo-server/bitwarden
+compose_files:
+  - compose.yml
+# Resolve these from the root of deploy-bitwarden / photo-server.
+external_secrets:
+  BW_DB_PASSWORD: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/BW_DB_PASSWORD"
+  BW_INSTALLATION_ID: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/BW_INSTALLATION_ID"
+  BW_INSTALLATION_KEY: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/BW_INSTALLATION_KEY"
+  adminSettings__admins: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/adminSettings__admins"
+  globalSettings__mail__replyToEmail: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__mail__replyToEmail"
+  globalSettings__mail__smtp__password: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__mail__smtp__password"
+  globalSettings__mail__smtp__username: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__mail__smtp__username"
+  globalSettings__yubico__clientId: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__yubico__clientId"
+  globalSettings__yubico__secretKey: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__yubico__secretKey"
+# Enable after the secrets are available and the Arcane Git Sync is disconnected.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m
