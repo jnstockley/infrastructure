@@ -10,6 +10,7 @@ locals {
     "docker/photo-server/beszel/compose.yml",
     "docker/photo-server/bitwarden/compose.yml",
     "docker/photo-server/forgejo/compose.yml",
+    "docker/photo-server/immich/compose.yml",
     "docker/photo-server/jellyfin/compose.yml",
     "docker/photo-server/mcp-hub/compose.yml",
     "docker/photo-server/mend/compose.yml",
@@ -230,6 +231,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.wg_easy_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/immich/compose.yml"]
+  to   = arcane_gitops_sync.immich_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.immich_handoff
 
   lifecycle {
     destroy = false
