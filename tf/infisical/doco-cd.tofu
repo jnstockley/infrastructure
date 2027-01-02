@@ -7,6 +7,7 @@ locals {
     monopolygo-rewards = ["photo-server"]
     unifi-mcp          = ["photo-server"]
     unifi-toolkit      = ["photo-server"]
+    uptime-kuma        = ["photo-server"]
   }
 
   doco_cd_environments = {
