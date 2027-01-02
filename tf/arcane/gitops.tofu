@@ -20,6 +20,7 @@ locals {
     "docker/photo-server/unifi-mcp/compose.yml",
     "docker/photo-server/unifi-toolkit/compose.yml",
     "docker/photo-server/uptime-kuma/compose.yml",
+    "docker/photo-server/wg-easy/compose.yml",
   ])
 
   compose_files = merge([
@@ -216,6 +217,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.airflow_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/wg-easy/compose.yml"]
+  to   = arcane_gitops_sync.wg_easy_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.wg_easy_handoff
 
   lifecycle {
     destroy = false
