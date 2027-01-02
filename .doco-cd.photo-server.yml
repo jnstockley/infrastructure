@@ -237,7 +237,7 @@ retry:
   limit: 2
   delay: 5m
 ---
-name: bitwarden
+name: bitwarden-lite
 context: default
 reference: main
 working_dir: docker/photo-server/bitwarden
