@@ -320,3 +320,24 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: wg-easy
+context: default
+reference: main
+working_dir: docker/photo-server/wg-easy
+compose_files:
+  - compose.yml
+# Resolve these from the root of deploy-wg-easy / photo-server.
+external_secrets:
+  INIT_PASSWORD: "00b89c79-30c6-402f-b76f-69c2103d306f:photo-server:/INIT_PASSWORD"
+  INIT_USERNAME: "00b89c79-30c6-402f-b76f-69c2103d306f:photo-server:/INIT_USERNAME"
+  OAUTH_OIDC_CLIENT_SECRET: "00b89c79-30c6-402f-b76f-69c2103d306f:photo-server:/OAUTH_OIDC_CLIENT_SECRET"
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m
