@@ -12,6 +12,7 @@ locals {
     unifi-mcp          = ["photo-server"]
     unifi-toolkit      = ["photo-server"]
     uptime-kuma        = ["photo-server"]
+    wg-easy            = ["photo-server"]
   }
 
   doco_cd_environments = {
