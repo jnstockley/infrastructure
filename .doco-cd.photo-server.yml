@@ -192,3 +192,23 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: uptime-kuma
+context: default
+reference: main
+working_dir: docker/photo-server/uptime-kuma
+compose_files:
+  - compose.yml
+# Resolve this from the root of deploy-uptime-kuma / photo-server.
+external_secrets:
+  UPTIME_KUMA_DB_PASSWORD: "d6d377e6-12e6-45d2-ba97-f8419a03df02:photo-server:/UPTIME_KUMA_DB_PASSWORD"
+# Enable after the secret is available and the Arcane Git Sync is disconnected.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m

@@ -11,8 +11,12 @@ services:
       - PUID=1000
       - PGID=1000
       - TZ=America/Chicago
-    env_file:
-      - .env
+      - UPTIME_KUMA_DB_TYPE=mariadb
+      - UPTIME_KUMA_DB_HOSTNAME=mariadb
+      - UPTIME_KUMA_DB_PORT=3306
+      - UPTIME_KUMA_DB_NAME=uptime-kuma
+      - UPTIME_KUMA_DB_USERNAME=uptime-kuma
+      - UPTIME_KUMA_DB_PASSWORD=${UPTIME_KUMA_DB_PASSWORD:?Set the Uptime Kuma database password}
     networks:
       - private
       - proxy

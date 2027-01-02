@@ -15,6 +15,7 @@ locals {
     "docker/photo-server/syncthing/compose.yml",
     "docker/photo-server/unifi-mcp/compose.yml",
     "docker/photo-server/unifi-toolkit/compose.yml",
+    "docker/photo-server/uptime-kuma/compose.yml",
   ])
 
   compose_files = merge([
@@ -146,6 +147,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.beszel_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/uptime-kuma/compose.yml"]
+  to   = arcane_gitops_sync.uptime_kuma_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.uptime_kuma_handoff
 
   lifecycle {
     destroy = false
