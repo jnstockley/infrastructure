@@ -172,3 +172,24 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: beszel
+context: default
+reference: main
+working_dir: docker/photo-server/beszel
+compose_files:
+  - compose.yml
+# Resolve these from the root of deploy-beszel / photo-server.
+external_secrets:
+  TOKEN: "79e9b8f1-6c1b-415b-a8be-3c45cabdc8da:photo-server:/TOKEN"
+  PROXMOX_TOKEN: "79e9b8f1-6c1b-415b-a8be-3c45cabdc8da:photo-server:/PROXMOX_TOKEN"
+# Enable after the secrets are available and the Arcane Git Sync is disconnected.
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m

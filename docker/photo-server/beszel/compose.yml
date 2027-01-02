@@ -30,16 +30,19 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /mnt/photos/.beszel:/extra-filesystems/sdb1:ro
+      - beszel-agent-data:/var/lib/beszel-agent
     environment:
       - PUID=1000
       - PGID=1000
       - TZ=America/Chicago
       - LISTEN=45876
+      - HUB_URL=https://stats.local.jstockley.com
+      - KEY=ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFYkv2QdVtkdd63pLxXdZzyGdzv5icIlu94YB/YU7ueI
+      - TOKEN=${TOKEN:?Set the Beszel agent registration token}
       - PROXMOX_URL=https://proxmox.local.jstockley.com
       - PROXMOX_NODE=proxmox
       - PROXMOX_INSECURE_TLS=false
-    env_file:
-      - .env
+      - PROXMOX_TOKEN=${PROXMOX_TOKEN:?Set the Proxmox API token}
     networks:
       - beszel-agent
     restart: unless-stopped
@@ -64,3 +67,9 @@ networks:
     enable_ipv6: true
   beszel-agent:
     name: beszel-agent
+
+volumes:
+  beszel-agent-data:
+    # Preserve the existing agent identity and registration.
+    name: 01e24d8f2570f9528da9714bea989d8b1dfc8ccf99f879a6eeb256f3fc2d7e9c
+    external: true
