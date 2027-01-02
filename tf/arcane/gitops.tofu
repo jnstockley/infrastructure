@@ -13,6 +13,7 @@ locals {
     "docker/photo-server/mcp-hub/compose.yml",
     "docker/photo-server/mend/compose.yml",
     "docker/photo-server/monopolygo-rewards/compose.yml",
+    "docker/photo-server/paperless/compose.yml",
     "docker/photo-server/pve-ups/compose.yml",
     "docker/photo-server/syncthing/compose.yml",
     "docker/photo-server/unifi-mcp/compose.yml",
@@ -188,6 +189,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.bitwarden_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/paperless/compose.yml"]
+  to   = arcane_gitops_sync.paperless_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.paperless_handoff
 
   lifecycle {
     destroy = false
