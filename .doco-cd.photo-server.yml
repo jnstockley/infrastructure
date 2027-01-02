@@ -254,8 +254,7 @@ external_secrets:
   globalSettings__mail__smtp__username: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__mail__smtp__username"
   globalSettings__yubico__clientId: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__yubico__clientId"
   globalSettings__yubico__secretKey: "fd5fde0d-9155-4c0a-90eb-38a47efdfe77:photo-server:/globalSettings__yubico__secretKey"
-# Enable after the secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
