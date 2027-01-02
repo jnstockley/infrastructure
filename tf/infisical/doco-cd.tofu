@@ -7,6 +7,7 @@ locals {
     mcp-hub            = ["photo-server"]
     mend               = ["photo-server"]
     monopolygo-rewards = ["photo-server"]
+    paperless          = ["photo-server"]
     unifi-mcp          = ["photo-server"]
     unifi-toolkit      = ["photo-server"]
     uptime-kuma        = ["photo-server"]
