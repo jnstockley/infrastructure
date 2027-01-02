@@ -341,3 +341,22 @@ prune_images: false
 retry:
   limit: 2
   delay: 5m
+---
+name: immich
+context: default
+reference: main
+working_dir: docker/photo-server/immich
+compose_files:
+  - compose.yml
+# Resolve this from the root of deploy-immich / photo-server.
+external_secrets:
+  DB_PASSWORD: "8fb93488-ceb0-4316-a80c-48c05caa0b61:photo-server:/DB_PASSWORD"
+pause: true
+auto_discovery: false
+destroy: false
+reconciliation: false
+remove_orphans: false
+prune_images: false
+retry:
+  limit: 2
+  delay: 5m
