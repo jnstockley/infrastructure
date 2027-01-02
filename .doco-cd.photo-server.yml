@@ -311,7 +311,7 @@ external_secrets:
   AIRFLOW__CORE__FERNET_KEY: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW__CORE__FERNET_KEY"
   AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: "806dc794-50c5-4018-9d62-0e9ef465441f:photo-server:/AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"
 # Enable after the secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
