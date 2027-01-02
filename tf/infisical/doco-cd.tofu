@@ -5,6 +5,7 @@ locals {
     beszel             = ["photo-server"]
     bitwarden          = ["photo-server"]
     forgejo            = ["photo-server"]
+    immich             = ["photo-server"]
     mcp-hub            = ["photo-server"]
     mend               = ["photo-server"]
     monopolygo-rewards = ["photo-server"]
