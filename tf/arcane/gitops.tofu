@@ -7,6 +7,7 @@ locals {
   # These Compose paths are being handed over to Doco-CD.
   excluded_compose_paths = toset([
     "docker/photo-server/beszel/compose.yml",
+    "docker/photo-server/bitwarden/compose.yml",
     "docker/photo-server/forgejo/compose.yml",
     "docker/photo-server/jellyfin/compose.yml",
     "docker/photo-server/mcp-hub/compose.yml",
@@ -174,6 +175,19 @@ moved {
 
 removed {
   from = arcane_gitops_sync.mend_handoff
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+moved {
+  from = arcane_gitops_sync.stack["docker/photo-server/bitwarden/compose.yml"]
+  to   = arcane_gitops_sync.bitwarden_handoff
+}
+
+removed {
+  from = arcane_gitops_sync.bitwarden_handoff
 
   lifecycle {
     destroy = false
