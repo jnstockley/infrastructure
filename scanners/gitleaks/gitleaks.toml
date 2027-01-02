@@ -10,6 +10,14 @@ regexTarget = "line"
 regexes = ['''^\s*SECRET_PROVIDER_CLIENT_ID:\s*"17cdb1be-e9a1-466c-9e19-ec9889ebd24c"\s*$''']
 
 [[allowlists]]
+description = "wg-easy uses the public Authentik OAuth client ID"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^docker/photo-server/wg-easy/compose\.yml$''']
+regexTarget = "line"
+regexes = ['''^\s*- OAUTH_OIDC_CLIENT_ID=1AZvHSHwm3HzOnTThq7LPkcBz7ADfmkNEy5S7OtW\s*$''']
+
+[[allowlists]]
 description = "Authentik OAuth providers refer to certificate key pairs by UUID"
 targetRules = ["generic-api-key"]
 condition = "AND"
