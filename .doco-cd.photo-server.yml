@@ -183,8 +183,7 @@ compose_files:
 external_secrets:
   TOKEN: "79e9b8f1-6c1b-415b-a8be-3c45cabdc8da:photo-server:/TOKEN"
   PROXMOX_TOKEN: "79e9b8f1-6c1b-415b-a8be-3c45cabdc8da:photo-server:/PROXMOX_TOKEN"
-# Enable after the secrets are available and the Arcane Git Sync is disconnected.
-pause: true
+pause: false
 auto_discovery: false
 destroy: false
 reconciliation: false
