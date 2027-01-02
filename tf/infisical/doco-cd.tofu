@@ -1,6 +1,7 @@
 locals {
   # Register stacks as they migrate and add a host when it needs its own values.
   doco_cd_stacks = {
+    airflow            = ["photo-server"]
     beszel             = ["photo-server"]
     bitwarden          = ["photo-server"]
     forgejo            = ["photo-server"]
