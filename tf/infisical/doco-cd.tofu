@@ -4,6 +4,7 @@ locals {
     beszel             = ["photo-server"]
     forgejo            = ["photo-server"]
     mcp-hub            = ["photo-server"]
+    mend               = ["photo-server"]
     monopolygo-rewards = ["photo-server"]
     unifi-mcp          = ["photo-server"]
     unifi-toolkit      = ["photo-server"]
