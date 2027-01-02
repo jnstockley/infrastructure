@@ -1,6 +1,7 @@
 locals {
   # Register stacks as they migrate and add a host when it needs its own values.
   doco_cd_stacks = {
+    beszel             = ["photo-server"]
     forgejo            = ["photo-server"]
     mcp-hub            = ["photo-server"]
     monopolygo-rewards = ["photo-server"]
